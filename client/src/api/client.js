@@ -1,0 +1,66 @@
+import axios from 'axios';
+
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL || '';
+const apiOrigin = API_BASE.startsWith('http') ? new URL(API_BASE).origin : '';
+
+export const TOKEN_KEY = 'mmk_token';
+export const REGISTRATION_TOKEN_KEY = 'mmk_registration_token';
+export const PENDING_AUTH_KEY = 'mmk_pending_auth';
+
+export const socketBaseUrl = configuredSocketUrl || apiOrigin || undefined;
+
+export function getStoredToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function storeToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearStoredToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+export function assetUrl(path) {
+  if (!path) return '';
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  return apiOrigin ? `${apiOrigin}${path}` : path;
+}
+
+const api = axios.create({
+  baseURL: API_BASE,
+  timeout: 20000,
+  headers: { Accept: 'application/json' },
+});
+
+api.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token && !config.headers?.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+const sessionCodes = new Set(['UNAUTHENTICATED', 'SESSION_REVOKED', 'ACCOUNT_BANNED', 'ACCOUNT_SUSPENDED']);
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const code = error?.response?.data?.code;
+    const hadToken = Boolean(getStoredToken());
+
+    if (status === 401 && hadToken && sessionCodes.has(code)) {
+      clearStoredToken();
+      window.dispatchEvent(
+        new CustomEvent('mmk:session-expired', {
+          detail: { message: error.response?.data?.message || 'Your session has expired. Please sign in again.' },
+        })
+      );
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;

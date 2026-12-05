@@ -1,0 +1,375 @@
+import config from '../config/env.js';
+import OtpVerification from '../models/OtpVerification.js';
+import Profile from '../models/Profile.js';
+import User from '../models/User.js';
+import { refreshMembership } from '../services/membershipService.js';
+import { sendOtpSms, smsStatus } from '../services/smsService.js';
+import { createNotification } from '../services/notificationService.js';
+import { processImage, removeUploads } from '../services/imageService.js';
+import { AppError, asyncHandler } from '../utils/AppError.js';
+import { calculateProfileCompletion } from '../utils/profileCompletion.js';
+import { assertNigerianPhone, formatPhoneDisplay } from '../utils/phone.js';
+import { generateOtp, hashOtp, safeCompare, signAccessToken, signRegistrationToken } from '../utils/tokens.js';
+import { serializeSelf } from '../utils/serializers.js';
+import { parsePreferences, parseProfileFields } from '../validators/profileValidators.js';
+import { getUploadedFiles } from '../middleware/upload.js';
+
+const ALLOWED_PURPOSES = ['register', 'login'];
+
+function assertPurpose(purpose) {
+  if (!ALLOWED_PURPOSES.includes(purpose)) {
+    throw new AppError('Choose a valid verification purpose.', 422, 'INVALID_PURPOSE');
+  }
+}
+
+async function assertAccountUsable(user) {
+  if (!user) return;
+  if (user.status === 'banned') {
+    throw new AppError('This account is banned. Contact support if you believe this is a mistake.', 403, 'ACCOUNT_BANNED');
+  }
+  if (user.status === 'suspended') {
+    throw new AppError(user.statusReason || 'This account is temporarily suspended.', 403, 'ACCOUNT_SUSPENDED');
+  }
+  if (user.status === 'deleted') {
+    throw new AppError('This account has been deleted.', 404, 'ACCOUNT_NOT_FOUND');
+  }
+}
+
+export const requestOtp = asyncHandler(async (req, res) => {
+  const purpose = req.body.purpose || 'register';
+  assertPurpose(purpose);
+  const phone = assertNigerianPhone(req.body.phone);
+
+  const existingUser = await User.findOne({ phone });
+  if (purpose === 'register' && existingUser) {
+    throw new AppError(
+      'An MMK account already exists with this number. Sign in to continue.',
+      409,
+      'ACCOUNT_EXISTS'
+    );
+  }
+  if (purpose === 'login' && !existingUser) {
+    throw new AppError(
+      'No MMK account was found for this number. Create your profile to join.',
+      404,
+      'ACCOUNT_NOT_FOUND'
+    );
+  }
+  await assertAccountUsable(existingUser);
+
+  const status = smsStatus();
+  if (!status.configured) {
+    throw new AppError(
+      'Phone verification is temporarily unavailable because SMS delivery has not been configured.',
+      503,
+      'SMS_NOT_CONFIGURED'
+    );
+  }
+
+  const now = new Date();
+  const existingOtp = await OtpVerification.findOne({ phone, purpose });
+  if (existingOtp?.lastSentAt) {
+    const elapsed = (now - new Date(existingOtp.lastSentAt)) / 1000;
+    if (elapsed < config.otpResendSeconds) {
+      const retryAfter = Math.ceil(config.otpResendSeconds - elapsed);
+      throw new AppError(
+        `Please wait ${retryAfter} seconds before requesting another code.`,
+        429,
+        'OTP_COOLDOWN',
+        { retryAfter }
+      );
+    }
+  }
+
+  const windowActive =
+    existingOtp?.windowStartedAt && now - new Date(existingOtp.windowStartedAt) < 60 * 60 * 1000;
+  if (windowActive && existingOtp.sendCount >= config.otpMaxPerHour) {
+    throw new AppError(
+      'You have requested too many codes for this number. Please try again in an hour.',
+      429,
+      'OTP_LIMIT_REACHED'
+    );
+  }
+
+  const code = generateOtp();
+  const expiresAt = new Date(now.getTime() + config.otpExpiryMinutes * 60 * 1000);
+
+  // Delivery happens before the code is persisted, so a provider outage can
+  // never look like a successful verification request.
+  const delivery = await sendOtpSms({ phone, code, purpose });
+
+  await OtpVerification.findOneAndUpdate(
+    { phone, purpose },
+    {
+      $set: {
+        codeHash: hashOtp(code),
+        attempts: 0,
+        expiresAt,
+        lastSentAt: now,
+        consumedAt: null,
+        lastIp: req.ip,
+        sendCount: windowActive ? existingOtp.sendCount + 1 : 1,
+        windowStartedAt: windowActive ? existingOtp.windowStartedAt : now,
+      },
+    },
+    { upsert: true, setDefaultsOnInsert: true }
+  );
+
+  const devOtp = config.mockOtpEnabled ? code : undefined;
+
+  res.status(200).json({
+    success: true,
+    message: `A 6-digit code has been sent to ${formatPhoneDisplay(phone)}.`,
+    data: {
+      phone,
+      purpose,
+      expiresIn: config.otpExpiryMinutes * 60,
+      resendAfter: config.otpResendSeconds,
+      provider: delivery.provider,
+      ...(devOtp ? { devOtp, developmentMode: true } : {}),
+    },
+  });
+});
+
+export const verifyOtp = asyncHandler(async (req, res) => {
+  const purpose = req.body.purpose || 'register';
+  assertPurpose(purpose);
+  const phone = assertNigerianPhone(req.body.phone);
+  const code = String(req.body.code || '').trim();
+
+  if (!/^\d{6}$/.test(code)) {
+    throw new AppError('Enter the 6-digit code from your SMS.', 422, 'INVALID_OTP_FORMAT');
+  }
+
+  const otp = await OtpVerification.findOne({ phone, purpose }).select('+codeHash');
+  if (!otp || otp.consumedAt) {
+    throw new AppError('Request a new verification code to continue.', 401, 'OTP_NOT_FOUND');
+  }
+  if (new Date(otp.expiresAt) < new Date()) {
+    throw new AppError('That code has expired. Request a new one.', 410, 'OTP_EXPIRED');
+  }
+  if (otp.attempts >= config.otpMaxAttempts) {
+    throw new AppError('This code has been locked after too many attempts. Request a new one.', 429, 'OTP_LOCKED');
+  }
+
+  const submittedHash = hashOtp(code);
+  if (!safeCompare(submittedHash, otp.codeHash)) {
+    otp.attempts += 1;
+    await otp.save();
+    const attemptsRemaining = Math.max(0, config.otpMaxAttempts - otp.attempts);
+    throw new AppError(
+      attemptsRemaining
+        ? `That code is incorrect. ${attemptsRemaining} attempt${attemptsRemaining === 1 ? '' : 's'} remaining.`
+        : 'That code is incorrect and has now been locked. Request a new code.',
+      401,
+      'OTP_INVALID',
+      { attemptsRemaining }
+    );
+  }
+
+  otp.consumedAt = new Date();
+  await otp.save();
+
+  const user = await User.findOne({ phone });
+  await assertAccountUsable(user);
+
+  if (purpose === 'register') {
+    if (user) {
+      throw new AppError('An account already exists for this number. Please sign in.', 409, 'ACCOUNT_EXISTS');
+    }
+    return res.status(200).json({
+      success: true,
+      message: 'Phone number verified. Now let’s build your profile.',
+      data: {
+        phone,
+        verified: true,
+        next: 'onboarding',
+        registrationToken: signRegistrationToken(phone),
+      },
+    });
+  }
+
+  if (!user) {
+    throw new AppError('No account was found for this number.', 404, 'ACCOUNT_NOT_FOUND');
+  }
+
+  if (!user.onboardingComplete) {
+    return res.status(200).json({
+      success: true,
+      message: 'Phone verified. Complete your profile to continue.',
+      data: {
+        phone,
+        verified: true,
+        next: 'onboarding',
+        registrationToken: signRegistrationToken(phone),
+      },
+    });
+  }
+
+  await refreshMembership(user);
+  user.lastLoginAt = new Date();
+  user.lastActiveAt = new Date();
+  await user.save();
+
+  const profile = user.profile ? await Profile.findById(user.profile) : null;
+  const accessToken = signAccessToken(user);
+
+  res.status(200).json({
+    success: true,
+    message: `Welcome back${profile?.firstName ? `, ${profile.firstName}` : ''}.`,
+    data: {
+      accessToken,
+      user: serializeSelf(user, profile),
+      next: 'app',
+    },
+  });
+});
+
+export const registerProfile = asyncHandler(async (req, res) => {
+  const phone = req.registration.phone;
+  const files = getUploadedFiles(req);
+
+  const existingUser = await User.findOne({ phone });
+  if (existingUser) {
+    throw new AppError('An account already exists for this number. Please sign in.', 409, 'ACCOUNT_EXISTS');
+  }
+  if (!files.length) {
+    throw new AppError('Add a profile photograph to finish creating your account.', 422, 'PHOTO_REQUIRED', {
+      photos: 'At least one profile photograph is required.',
+    });
+  }
+  if (files.length > 6) {
+    throw new AppError('You can upload up to 6 photos.', 422, 'TOO_MANY_PHOTOS');
+  }
+
+  const profileFields = parseProfileFields(req.body, { partial: false });
+  const preferences = parsePreferences(req.body, { partial: false });
+  if (preferences.ageMin === undefined) preferences.ageMin = 24;
+  if (preferences.ageMax === undefined) preferences.ageMax = 40;
+
+  const processed = [];
+  try {
+    for (const [index, file] of files.entries()) {
+      const image = await processImage(file.buffer, {
+        folder: 'photos',
+        maxWidth: 1400,
+        maxHeight: 1800,
+        minWidth: 300,
+        minHeight: 300,
+      });
+      processed.push({ image, index });
+    }
+  } catch (error) {
+    await removeUploads(processed.map(({ image }) => image.url));
+    throw error;
+  }
+
+  const photoDocs = processed.map(({ image, index }) => ({
+    ...image,
+    status: config.autoApproveUploads ? 'approved' : 'pending',
+    isPrimary: index === 0,
+  }));
+
+  let user;
+  try {
+    user = await User.create({
+      phone,
+      phoneVerifiedAt: new Date(),
+      onboardingComplete: false,
+      lastLoginAt: new Date(),
+      lastActiveAt: new Date(),
+      membership: {
+        plan: 'free',
+        superLikesRemaining: 1,
+        boostsRemaining: 0,
+        lastAllowanceAt: new Date(),
+        lastBoostAt: new Date(),
+      },
+    });
+
+    const profile = await Profile.create({
+      ...profileFields,
+      user: user._id,
+      preferences,
+      photos: photoDocs,
+      lastActiveAt: new Date(),
+      completion: calculateProfileCompletion({
+        ...profileFields,
+        interests: profileFields.interests,
+        preferences,
+        photos: photoDocs,
+      }),
+    });
+
+    user.profile = profile._id;
+    user.onboardingComplete = true;
+    await user.save();
+
+    await createNotification({
+      recipient: user._id,
+      type: 'system',
+      title: 'Welcome to MMK Matchmaking',
+      body: 'Your profile is live. Discover intentional connections selected around your preferences.',
+      link: '/discover',
+    });
+
+    const accessToken = signAccessToken(user);
+    return res.status(201).json({
+      success: true,
+      message: 'Your MMK profile is ready. Welcome to something real.',
+      data: {
+        accessToken,
+        user: serializeSelf(user, profile),
+        next: 'app',
+      },
+    });
+  } catch (error) {
+    await removeUploads(processed.map(({ image }) => image.url));
+    if (user) {
+      await Profile.deleteMany({ user: user._id }).catch(() => {});
+      await User.deleteOne({ _id: user._id }).catch(() => {});
+    }
+    throw error;
+  }
+});
+
+export const getMe = asyncHandler(async (req, res) => {
+  await refreshMembership(req.user);
+  const profile = req.user.profile ? await Profile.findById(req.user.profile) : null;
+  res.json({
+    success: true,
+    data: {
+      user: serializeSelf(req.user, profile),
+    },
+  });
+});
+
+export const logout = asyncHandler(async (req, res) => {
+  res.json({ success: true, message: 'You have signed out.' });
+});
+
+export const logoutAllDevices = asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+  res.json({ success: true, message: 'All devices have been signed out.' });
+});
+
+export const authConfig = asyncHandler(async (_req, res) => {
+  const status = smsStatus();
+  res.json({
+    success: true,
+    data: {
+      smsMode: status.mode,
+      provider: status.provider,
+      smsConfigured: status.configured,
+      devOtpEnabled: config.mockOtpEnabled,
+      paymentsEnabled: false,
+      ...(config.mockOtpEnabled
+        ? {
+            demoPhone: config.demoPhone,
+            adminPhone: config.adminPhones[0],
+            message: 'Development mock SMS is enabled. Verification codes are shown in the app and never sent by a live provider.',
+          }
+        : {}),
+    },
+  });
+});

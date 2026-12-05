@@ -1,0 +1,121 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      colors: {
+        ink: {
+          DEFAULT: '#0B1B33',
+          50: '#F2F5FA',
+          100: '#E4EAF3',
+          200: '#C7D3E4',
+          300: '#9BAFCB',
+          400: '#6B85AA',
+          500: '#49658C',
+          600: '#334D72',
+          700: '#253C5C',
+          800: '#172A46',
+          900: '#0B1B33',
+          950: '#071224',
+        },
+        royal: {
+          DEFAULT: '#2457C5',
+          50: '#EEF4FF',
+          100: '#DBE8FF',
+          200: '#BAD1FF',
+          300: '#8DB2FF',
+          400: '#5A8CFA',
+          500: '#2F6BEF',
+          600: '#2457C5',
+          700: '#1E46A1',
+          800: '#1C3C83',
+          900: '#1A356B',
+          950: '#12244A',
+        },
+        gold: {
+          DEFAULT: '#C89B3C',
+          50: '#FCF8ED',
+          100: '#F8EFD3',
+          200: '#EFDCA4',
+          300: '#E4C26C',
+          400: '#D7A947',
+          500: '#C89B3C',
+          600: '#A87D2A',
+          700: '#855F23',
+          800: '#6C4D22',
+          900: '#5B4120',
+        },
+        cream: '#FBF8F2',
+        sand: '#F3ECDE',
+        mist: '#F4F6FA',
+        blush: '#FBEDEA',
+      },
+      fontFamily: {
+        display: ['Fraunces', 'Georgia', 'Cambria', 'serif'],
+        sans: ['Manrope', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(11, 27, 51, 0.04), 0 12px 32px -12px rgba(11, 27, 51, 0.14)',
+        soft: '0 24px 70px -28px rgba(11, 27, 51, 0.32)',
+        gold: '0 14px 34px -14px rgba(200, 155, 60, 0.55)',
+        inset: 'inset 0 1px 0 rgba(255,255,255,0.7)',
+      },
+      borderRadius: {
+        '4xl': '2rem',
+      },
+      opacity: {
+        12: '0.12',
+        15: '0.15',
+        35: '0.35',
+        45: '0.45',
+        55: '0.55',
+        65: '0.65',
+        85: '0.85',
+      },
+      keyframes: {
+        'fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        'fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(14px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'scale-in': {
+          '0%': { opacity: '0', transform: 'scale(.96)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        shimmer: {
+          '100%': { transform: 'translateX(100%)' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+        'pulse-soft': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '.45' },
+        },
+        'typing-dot': {
+          '0%, 60%, 100%': { transform: 'translateY(0)', opacity: '.4' },
+          '30%': { transform: 'translateY(-4px)', opacity: '1' },
+        },
+        'confetti-fall': {
+          '0%': { transform: 'translate3d(0,-10vh,0) rotate(0deg)', opacity: '1' },
+          '100%': { transform: 'translate3d(var(--drift), 110vh, 0) rotate(720deg)', opacity: '0' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in .35s ease-out both',
+        'fade-up': 'fade-up .5s cubic-bezier(.22,1,.36,1) both',
+        'scale-in': 'scale-in .25s cubic-bezier(.22,1,.36,1) both',
+        shimmer: 'shimmer 1.6s infinite',
+        float: 'float 6s ease-in-out infinite',
+        'pulse-soft': 'pulse-soft 2.4s ease-in-out infinite',
+        'typing-dot': 'typing-dot 1.2s infinite',
+        'confetti-fall': 'confetti-fall 3.4s linear infinite',
+      },
+    },
+  },
+  plugins: [],
+};

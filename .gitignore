@@ -1,0 +1,17 @@
+node_modules/
+client/dist/
+server/data/
+server/uploads/photos/*
+server/uploads/messages/*
+!server/uploads/photos/.gitkeep
+!server/uploads/messages/.gitkeep
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+.vscode/
+.idea/

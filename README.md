@@ -1,0 +1,310 @@
+# MMK Matchmaking
+
+A complete Nigerian dating and matchmaking platform for people who are serious about building a relationship. MMK opens straight into a secure phone-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, and real conversations.
+
+The application is a two-part JavaScript project:
+
+- `client/` - React 18, Vite, Tailwind CSS, React Router, Axios, Framer Motion, Lucide icons, React Hook Form, Socket.IO client.
+- `server/` - Node.js, Express, Mongoose, JWT, Socket.IO, Sharp, Multer, Helmet, and rate limiting.
+
+---
+
+## What is included
+
+### Member experience
+
+- **Phone-only authentication** for Nigerian numbers. `0801...`, `234801...`, and `+234801...` all normalize to `+234...`; international numbers are rejected.
+- **Six-digit OTP verification** with hashing, expiry, resend cooldown, rate limits, attempt limits, duplicate prevention, and a development-only mock that refuses to run in production. SMS delivery is abstracted behind Termii and Africa's Talking providers.
+- **Multi-step onboarding** covering identity, location, faith, education, work, relationship intentions, interests, lifestyle, photos, and partner preferences, with progress tracking, back navigation, and draft persistence.
+- **Discovery** with age, state, city, gender, religion, education, intention, and interest filters. Profiles are ranked with an explainable compatibility score, and liked or passed profiles do not repeat.
+- **Like, Pass, and Super Like** actions, mutual matching, match celebrations, and a likes inbox with received and sent tabs.
+- **Real-time one-to-one messaging** for matched members only: Socket.IO delivery, typing indicators, online presence, read receipts, unread counts, timestamps, and image messages.
+- **Detailed profiles** with multiple moderated photos, verification badges, editing, visibility controls, and partner preferences.
+- **Notifications** for likes, Super Likes, matches, messages, reports, and account updates.
+- **Safety tools** including reporting, blocking, unmatching, account deletion, community guidelines, photo moderation, and administrator suspension or banning. Phone numbers are never exposed on public profiles.
+- **Premium architecture** with Free, Gold, and Premium plans. Gold and Premium are presented as launch-list interest only; no fake payment is ever recorded and safety features are never paywalled.
+
+### Administrator experience
+
+- Role-protected console with dashboard statistics, a 14-day registration chart, gender/plan/state/report-reason distributions, and moderation queues.
+- Searchable member directory with profile previews, account status, verification, and plan controls.
+- Report queue with evidence review, decision notes, dismissal, and optional suspension or ban.
+- Photo moderation queue with approve and reject actions. Rejection removes the image from disk.
+- Report and photo rows link directly to the member record for context.
+
+### Engineering
+
+- Production build succeeds through Vite; server and client run together with one command.
+- Input validation, Mongo operator-injection protection, Helmet security headers, CORS allow-listing, API and auth rate limits, protected routes, and role checks on every request.
+- JWT bearer sessions with a `tokenVersion` field so bans, deletions, and "sign out everywhere" revoke existing sessions.
+- Local image processing with Sharp: uploads are resized, converted to WebP, and stored by purpose.
+- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, likes, notifications, reports, and pending photo reviews.
+
+---
+
+## Requirements
+
+- Node.js 20 or newer
+- npm 10 or newer
+- No local MongoDB installation is needed for development. When `MONGODB_URI` is blank, the server starts a persistent embedded MongoDB under `server/data/db`.
+
+For production you need a real MongoDB deployment, an SMS provider account, and persistent object or volume storage for uploads.
+
+---
+
+## Quick start
+
+```bash
+# 1. Install root, server, and client dependencies
+npm install
+npm install --prefix server
+npm install --prefix client
+
+# 2. Create the server environment file
+#    Windows PowerShell:
+Copy-Item server/.env.example server/.env
+#    macOS / Linux:
+cp server/.env.example server/.env
+
+# 3. Start the API and Vite dev server together
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+The first embedded MongoDB launch can take up to two minutes while the binary is prepared. Later starts are fast. Demo data is seeded automatically on first boot when the database is empty.
+
+### Demo accounts
+
+| Role | Phone | Notes |
+| --- | --- | --- |
+| Member | `+2348020000002` | Kemi, Gold member with matches and messages |
+| Administrator | `+2348020000001` | Trust and safety console at `/admin` |
+
+In development the OTP is returned by the API and shown by the sign-in screen. No SMS is sent. Any other valid Nigerian number can also be used to create a fresh member account.
+
+To rebuild the demo data at any time:
+
+```bash
+npm run seed -- --reset
+```
+
+`--reset` removes the seeded users, profiles, likes, matches, messages, reports, subscriptions, blocks, and notifications before recreating them. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
+
+---
+
+## Scripts
+
+Run these from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Run the API and Vite client together with color-coded logs |
+| `npm run server` | Run only the API with nodemon |
+| `npm run client` | Run only the Vite client |
+| `npm run seed -- --reset` | Rebuild the demo database |
+| `npm run build` | Production build of the React client into `client/dist` |
+| `npm start` | Start the API in production mode; it also serves `client/dist` when present |
+
+---
+
+## Configuration
+
+All server settings live in `server/.env`. Start from `server/.env.example`.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | Use `production` for deployment |
+| `PORT` | `5000` | API port |
+| `CLIENT_URL` | `http://localhost:5173` | Allowed browser origin(s), comma separated |
+| `MONGODB_URI` | blank | Real MongoDB URI. Blank in development starts embedded MongoDB |
+| `JWT_SECRET` | dev-only fallback | At least 32 random characters in production |
+| `JWT_EXPIRES_IN` | `7d` | Access-token lifetime |
+| `OTP_PEPPER` | dev-only fallback | At least 16 random characters in production |
+| `OTP_EXPIRY_MINUTES` | `10` | OTP lifetime |
+| `OTP_RESEND_SECONDS` | `60` | Resend cooldown |
+| `OTP_MAX_ATTEMPTS` | `5` | Wrong-code attempts before the OTP is invalidated |
+| `OTP_MAX_PER_HOUR` | `5` | OTP requests per phone per hour |
+| `SMS_PROVIDER` | `mock` in development | `termii`, `africastalking`, or `mock` |
+| `DEV_MOCK_OTP` | `true` in development | Return the OTP in the API response. Rejected in production |
+| `TERMII_API_KEY` | blank | Termii API key |
+| `TERMII_SENDER_ID` | `MMKMatch` | Termii sender ID |
+| `TERMII_BASE_URL` | `https://api.ng.termii.com` | Termii base URL |
+| `AT_API_KEY` | blank | Africa's Talking API key |
+| `AT_USERNAME` | blank | Africa's Talking username |
+| `AT_SENDER_ID` | blank | Africa's Talking sender ID |
+| `SEED_ON_START` | `true` in the example | Seed demo data when the database is empty |
+| `AUTO_APPROVE_UPLOADS` | `true` in development | Skip manual photo review locally. Production defaults to review |
+| `ADMIN_PHONES` | `+2348020000001` | Comma-separated administrator numbers |
+| `DEMO_PHONE` | `+2348020000002` | Demo member number used by the seed |
+| `UPLOAD_DIR` | `uploads` | Upload directory, relative to `server/` |
+| `ALLOW_PROD_SEED` | `false` | Required for a deliberate production reset |
+
+Generate strong secrets with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Client settings live in `client/.env` and are optional. By default the client calls `/api`, and Vite proxies `/api`, `/uploads`, and `/socket.io` to `http://localhost:5000`. For a separately hosted API set `VITE_API_URL` to the full URL and `VITE_SOCKET_URL` to the API origin.
+
+---
+
+## Project structure
+
+```text
+MMK/
+|-- client/
+|   |-- src/
+|   |   |-- api/           Axios client and grouped endpoint helpers
+|   |   |-- components/    Layout, discovery, chat, profile, admin, and UI pieces
+|   |   |-- context/       Auth, Socket, and shared app-data state
+|   |   |-- hooks/
+|   |   |-- pages/
+|   |   |   |-- auth/      Phone entry and OTP verification
+|   |   |   |-- onboarding/
+|   |   |   |-- app/       Discover, Matches, Likes, Messages, Profile, Settings...
+|   |   |   |-- admin/     Dashboard, Users, Reports, Photos
+|   |   |-- utils/
+|   |   `-- App.jsx        Route tree, guards, providers, lazy loading
+|   `-- vite.config.js
+|-- server/
+|   |-- src/
+|   |   |-- config/        Environment, database
+|   |   |-- controllers/   Auth, profiles, discovery, likes, matches, chat, admin
+|   |   |-- middleware/    Auth, roles, validation, rate limits, errors
+|   |   |-- models/        User, Profile, Like, Match, Message, Conversation,
+|   |   |                  Notification, Report, Subscription, OTP, Block
+|   |   |-- routes/        REST route groups under /api
+|   |   |-- services/      SMS, OTP, images, compatibility, notifications, memberships
+|   |   |-- sockets/       Socket.IO authentication, presence, messaging events
+|   |   |-- seed/          Nigerian demo profiles and relationships
+|   |   |-- utils/         Tokens, serializers, phone normalization, errors
+|   |   `-- validators/
+|   |-- uploads/           Local photo and message-image storage
+|   `-- data/              Embedded development MongoDB (gitignored)
+|-- .env.example
+`-- README.md
+```
+
+---
+
+## How the core flows work
+
+### Authentication and onboarding
+
+1. The member enters a Nigerian mobile number. The server normalizes it and rejects anything outside the Nigerian numbering plan.
+2. A hashed six-digit OTP is stored with an expiry, resend window, and attempt counter. In development the code is returned so the UI can show it. In production it is delivered through the configured SMS provider or the request fails honestly.
+3. Verifying a login OTP returns a full access token. Verifying a registration OTP returns a short-lived registration token.
+4. The registration token is exchanged for a member account after the onboarding form and photo upload complete. Sessions are JWT bearer tokens, and every request re-checks the account status and token version.
+
+### Discovery and matching
+
+Discovery excludes the viewer, administrators, blocked users, inactive accounts, incomplete profiles, and anyone already liked or passed. Filters are combined with the member's preferences, and results are ranked using the compatibility service. The score explains shared intentions, location, age preference fit, faith, education, interests, and activity.
+
+A Like or Super Like is stored once per direction. When the other member has already liked back, a Match and Conversation are created (or reactivated) atomically enough to survive concurrent requests. Both members receive a real-time match event and a notification. Passing removes the profile from future discovery.
+
+### Messaging
+
+Only members of an active match can open a conversation. Socket.IO authenticates with the same JWT, tracks presence, joins personal and conversation rooms, and blocks sends from unmatched or blocked pairs. Messages are stored before they are emitted, read receipts update per participant, and images are processed through Sharp before their URL is sent.
+
+### Premium plans
+
+`GET /api/subscriptions/plans` describes Free, Gold, and Premium. Gold and Premium interest is recorded as a pending Subscription with `provider: none`; there is no checkout, no fake charge, and no premium-only access to safety tools. The architecture is ready for a Paystack webhook to activate a subscription once real payments are enabled.
+
+---
+
+## API overview
+
+All routes are prefixed with `/api`. Successful responses use `{ success: true, data, message? }`; errors use an HTTP status and `{ success: false, message, code }`.
+
+| Group | Representative endpoints |
+| --- | --- |
+| Auth | `POST /auth/request-otp`, `POST /auth/verify-otp`, `POST /auth/register`, `GET /auth/me`, `POST /auth/logout-all` |
+| Profile | `GET/PATCH /profile`, `POST /profile/photos`, `DELETE /profile/photos/:photoId`, `PATCH /profile/preferences`, `POST /profile/verification` |
+| Members | `GET /members/:id` |
+| Discovery | `GET /discovery`, `GET /discovery/filters` |
+| Likes | `POST /likes/:userId`, `GET /likes/received`, `GET /likes/sent`, `GET /likes/counts` |
+| Matches | `GET /matches`, `DELETE /matches/:id` |
+| Conversations | `GET /conversations`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`, `PATCH /conversations/:id/read` |
+| Notifications | `GET /notifications`, `PATCH /notifications/read`, `PATCH /notifications/:id/read` |
+| Safety | `POST /reports`, `GET/POST/DELETE /blocks`, `DELETE /account` |
+| Subscriptions | `GET /subscriptions/plans`, `GET /subscriptions/me`, `POST /subscriptions/interest` |
+| Admin | `GET /admin/stats`, `GET /admin/users`, `GET /admin/users/:id`, `GET /admin/reports`, `PATCH /admin/reports/:id`, `GET /admin/photos`, `PATCH /admin/photos/:userId/:photoId`, `PATCH /admin/users/:id/status`, `PATCH /admin/users/:id/verification`, `PATCH /admin/users/:id/plan` |
+
+`GET /api/health` reports service status, database state, SMS mode, and that payments are intentionally disabled.
+
+---
+
+## Data model
+
+- **User** - phone, role, status, verification times, onboarding state, membership counters, token version, activity timestamps.
+- **Profile** - identity, location, faith, education, work, intentions, interests, lifestyle, photos with moderation state, preferences, visibility, verification.
+- **Like** - one directional like, Super Like, or pass, with a viewed flag.
+- **Match** - a unique pair key, participants, active/unmatched state, seen markers, conversation reference.
+- **Conversation** - match reference, participants, active state, last-message summary, per-user read state.
+- **Message** - conversation, sender, text or image, read receipts, moderation flag, timestamps.
+- **Notification** - recipient, actor, type, title, body, link, read time.
+- **Report** - reporter, target user/message/photo, reason, details, status, review notes and action.
+- **Subscription** - plan, status, price, interval, provider reference, features, start and expiry.
+- **OtpVerification** - hashed code, purpose, expiry, attempts, resend time, request metadata.
+- **Block** - blocker and blocked pair.
+
+---
+
+## Security and privacy notes
+
+- Passwords do not exist. Authentication is OTP-only so there is no password database to leak.
+- OTP codes are stored hashed with a server-side pepper, expire, are single-use, and are invalidated after too many wrong attempts.
+- JWT secrets, OTP pepper length, Mongo connectivity, and a real SMS provider are validated at production boot. `DEV_MOCK_OTP` and the mock provider are rejected in production.
+- All member, admin, and socket routes re-check authentication and account status. Admin routes additionally require the `admin` role.
+- Phone numbers are never included in public profile serialization. Only the signed-in member sees their own phone.
+- Helmet, an explicit CORS allow-list, Mongo operator sanitization, body limits, API-wide rate limits, and stricter auth limits are enabled.
+- Uploads are type-checked, size-limited, and re-encoded through Sharp. Production can require manual approval before a photo appears.
+- Reports, blocks, suspensions, bans, deletion, and logout-all are implemented server-side, not just hidden in the UI.
+- Uploaded files are served from the API origin with `nosniff` and an explicit cross-origin resource policy.
+
+### Upload storage in production
+
+The development setup stores images on the local disk under `server/uploads` and serves them from `/uploads`. This is suitable for a single development or preview instance. For production:
+
+1. Put uploads on a persistent volume or, preferably, private object storage (S3, Cloudflare R2, Backblaze B2) behind signed URLs or a CDN.
+2. Keep originals private and serve only the processed WebP derivatives needed by the UI.
+3. Retain the moderation queue. Auto-approval is a development convenience and is off by default in production.
+4. Back up the storage bucket or volume separately from MongoDB. Rejected photos are deleted by the server.
+
+---
+
+## Production checklist
+
+1. Set `NODE_ENV=production`, a real `MONGODB_URI`, strong `JWT_SECRET` and `OTP_PEPPER` values, and the exact public `CLIENT_URL`.
+2. Choose `SMS_PROVIDER=termii` or `africastalking` and provide working credentials and an approved sender ID. Test delivery to a real Nigerian number before launch.
+3. Set `AUTO_APPROVE_UPLOADS=false`, `SEED_ON_START=false`, and `ALLOW_PROD_SEED=false`.
+4. Run `npm run build` and serve the generated `client/dist` through the API or a static host.
+5. Terminate TLS at a reverse proxy or platform load balancer and forward `X-Forwarded-*` headers. The API already trusts one proxy hop in production.
+6. Put MongoDB, uploads, and logs on managed or backed-up infrastructure. Run more than one API instance only after adding a shared Socket.IO adapter (for example Redis) and shared upload storage.
+7. Add real Paystack checkout and webhook verification before accepting money. Nothing in this repository charges a card today.
+8. Configure uptime checks against `/api/health` and alert on database or SMS failures.
+
+---
+
+## Deliberate limitations
+
+- **Payments are not live.** Gold and Premium collect launch-list interest as pending subscriptions. This is intentional so the product never fakes a successful payment.
+- **SMS is mocked in development.** Real delivery requires provider credentials and production mode.
+- **Photos use local disk storage.** A multi-instance production deployment should move to object storage.
+- **Socket.IO uses the default in-memory adapter.** Horizontal scaling needs a shared adapter.
+- **There is no email or social login.** The product is deliberately phone-first for the Nigerian market.
+
+---
+
+## Verification
+
+```bash
+npm run build
+curl http://localhost:5000/api/health
+```
+
+The health response should report `status: ok`, a connected database, a clearly labeled SMS mode, and `payments.enabled: false`.
+
+Demo data is intentionally realistic but fictional. The people, conversations, and reports exist only to exercise the product locally.

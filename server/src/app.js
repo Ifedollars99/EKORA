@@ -1,0 +1,136 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import cors from 'cors';
+import express from 'express';
+import mongoSanitize from 'express-mongo-sanitize';
+import helmet from 'helmet';
+import mongoose from 'mongoose';
+import morgan from 'morgan';
+import config from './config/env.js';
+import { errorHandler, notFound } from './middleware/error.js';
+import { generalLimiter } from './middleware/rateLimits.js';
+import accountRoutes from './routes/accountRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import blockRoutes from './routes/blockRoutes.js';
+import conversationRoutes from './routes/conversationRoutes.js';
+import discoveryRoutes from './routes/discoveryRoutes.js';
+import likeRoutes from './routes/likeRoutes.js';
+import matchRoutes from './routes/matchRoutes.js';
+import memberRoutes from './routes/memberRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+import subscriptionRoutes from './routes/subscriptionRoutes.js';
+import { smsStatus } from './services/smsService.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, '../../client/dist');
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', config.isProduction ? 1 : false);
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin || config.clientOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origin not allowed by MMK CORS policy.'));
+  },
+  methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: false,
+  maxAge: 86400,
+};
+app.use(cors(corsOptions));
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(mongoSanitize({ replaceWith: '_' }));
+
+if (!config.isProduction) {
+  app.use(morgan(':method :url :status :response-time ms'));
+}
+
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
+app.use(
+  '/uploads',
+  express.static(config.uploadDir, {
+    maxAge: config.isProduction ? '30d' : 0,
+    immutable: config.isProduction,
+    dotfiles: 'deny',
+    index: false,
+  })
+);
+
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+app.get('/api/health', (_req, res) => {
+  const dbState = ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoose.connection.readyState] || 'unknown';
+  res.json({
+    success: true,
+    data: {
+      status: 'ok',
+      service: 'MMK Matchmaking API',
+      environment: config.env,
+      db: dbState,
+      sms: smsStatus(),
+      payments: { enabled: false, provider: 'paystack', configured: false },
+      time: new Date().toISOString(),
+    },
+  });
+});
+
+app.get('/api', (_req, res) => {
+  res.json({
+    success: true,
+    message: 'MMK Matchmaking API',
+    version: '1.0.0',
+  });
+});
+
+app.use('/api', generalLimiter);
+app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/members', memberRoutes);
+app.use('/api/discovery', discoveryRoutes);
+app.use('/api/likes', likeRoutes);
+app.use('/api/matches', matchRoutes);
+app.use('/api/conversations', conversationRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/blocks', blockRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/account', accountRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api', notFound);
+
+if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+  app.use(express.static(clientDist, { maxAge: config.isProduction ? '1h' : 0 }));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+} else {
+  app.use(notFound);
+}
+
+app.use(errorHandler);
+
+export default app;
