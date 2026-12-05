@@ -41,6 +41,7 @@ export function serializePublicProfile(profile, user, options = {}) {
     firstName: profile.firstName,
     lastInitial: profile.lastName ? profile.lastName.charAt(0).toUpperCase() : '',
     fullName: owner ? `${profile.firstName} ${profile.lastName}` : undefined,
+    lastName: owner ? profile.lastName : undefined,
     age: profile.age,
     gender: profile.gender,
     state: profile.state,
