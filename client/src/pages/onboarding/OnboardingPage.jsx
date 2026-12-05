@@ -7,6 +7,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Flame,
   GraduationCap,
   Heart,
   HeartHandshake,
@@ -132,6 +133,7 @@ const intentionIcon = {
   'long-term': HeartHandshake,
   'serious-dating': Sparkles,
   friendship: Users,
+  hookup: Flame,
 };
 
 const ageOptions = Array.from({ length: 82 }, (_, index) => 18 + index);

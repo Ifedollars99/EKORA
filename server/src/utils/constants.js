@@ -98,6 +98,7 @@ export const INTENTIONS = [
   { value: 'long-term', label: 'Long-term relationship', short: 'Long-term relationship' },
   { value: 'serious-dating', label: 'Serious dating', short: 'Serious dating' },
   { value: 'friendship', label: 'Meaningful friendship', short: 'Meaningful friendship' },
+  { value: 'hookup', label: 'Hookup', short: 'Hookup' },
 ];
 export const INTENTION_VALUES = INTENTIONS.map((item) => item.value);
 

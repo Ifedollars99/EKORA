@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BriefcaseBusiness,
   Check,
+  Flame,
   GraduationCap,
   Heart,
   HeartHandshake,
@@ -51,6 +52,7 @@ const intentIcons = {
   'long-term': HeartHandshake,
   'serious-dating': Sparkles,
   friendship: Users,
+  hookup: Flame,
 };
 
 function profileToForm(profile) {

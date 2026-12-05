@@ -119,6 +119,13 @@ export const INTENTIONS = [
     description: 'You are open to a genuine connection that may grow naturally.',
     icon: 'Users',
   },
+  {
+    value: 'hookup',
+    label: 'Hookup',
+    short: 'Hookup',
+    description: 'You are open to something casual, with honesty and clear expectations.',
+    icon: 'Flame',
+  },
 ];
 
 export const GENDERS = [
