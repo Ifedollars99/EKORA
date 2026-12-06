@@ -1,5 +1,6 @@
 import { Server } from 'socket.io';
 import config from '../config/env.js';
+import CommunityMember from '../models/CommunityMember.js';
 import Conversation from '../models/Conversation.js';
 import Match from '../models/Match.js';
 import User from '../models/User.js';
@@ -44,14 +45,20 @@ export function createSocketServer(httpServer) {
     socket.join(`user:${userId}`);
 
     const allowedConversations = new Set();
+    const allowedCommunities = new Set();
     try {
-      const [conversations, matches] = await Promise.all([
+      const [conversations, matches, communityMemberships] = await Promise.all([
         Conversation.find({ participants: userId, active: true }).select('_id').lean(),
         Match.find({ users: userId, status: 'active' }).select('users').lean(),
+        CommunityMember.find({ user: userId, status: 'active' }).select('community').lean(),
       ]);
       conversations.forEach((conversation) => {
         allowedConversations.add(String(conversation._id));
         socket.join(`conversation:${conversation._id}`);
+      });
+      communityMemberships.forEach((membership) => {
+        allowedCommunities.add(String(membership.community));
+        socket.join(`community:${membership.community}`);
       });
 
       const otherIds = [
@@ -100,6 +107,36 @@ export function createSocketServer(httpServer) {
       if (!conversationId || !allowedConversations.has(String(conversationId))) return;
       socket.to(`conversation:${conversationId}`).emit('typing:stop', {
         conversationId: String(conversationId),
+        userId,
+      });
+    });
+
+    socket.on('community:join', async ({ communityId } = {}) => {
+      if (!communityId) return;
+      const membership = await CommunityMember.findOne({
+        community: communityId,
+        user: userId,
+        status: 'active',
+      }).select('_id');
+      if (membership) {
+        allowedCommunities.add(String(communityId));
+        socket.join(`community:${communityId}`);
+        socket.emit('community:joined', { communityId: String(communityId) });
+      }
+    });
+
+    socket.on('community:typing:start', ({ communityId } = {}) => {
+      if (!communityId || !allowedCommunities.has(String(communityId))) return;
+      socket.to(`community:${communityId}`).emit('community:typing:start', {
+        communityId: String(communityId),
+        userId,
+      });
+    });
+
+    socket.on('community:typing:stop', ({ communityId } = {}) => {
+      if (!communityId || !allowedCommunities.has(String(communityId))) return;
+      socket.to(`community:${communityId}`).emit('community:typing:stop', {
+        communityId: String(communityId),
         userId,
       });
     });

@@ -17,3 +17,8 @@ export function emitToConversation(conversationId, event, payload) {
   if (!ioInstance || !conversationId) return;
   ioInstance.to(`conversation:${String(conversationId)}`).emit(event, payload);
 }
+
+export function emitToCommunity(communityId, event, payload) {
+  if (!ioInstance || !communityId) return;
+  ioInstance.to(`community:${String(communityId)}`).emit(event, payload);
+}

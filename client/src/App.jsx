@@ -18,6 +18,10 @@ const DiscoverPage = lazy(() => import('./pages/app/DiscoverPage'));
 const MatchesPage = lazy(() => import('./pages/app/MatchesPage'));
 const LikesPage = lazy(() => import('./pages/app/LikesPage'));
 const MessagesPage = lazy(() => import('./pages/app/MessagesPage'));
+const CommunitiesPage = lazy(() => import('./pages/app/CommunitiesPage'));
+const CommunityDetailPage = lazy(() => import('./pages/app/CommunityDetailPage'));
+const CreateCommunityPage = lazy(() => import('./pages/app/CreateCommunityPage'));
+const ManageCommunityPage = lazy(() => import('./pages/app/ManageCommunityPage'));
 const ProfilePage = lazy(() => import('./pages/app/ProfilePage'));
 const EditProfilePage = lazy(() => import('./pages/app/EditProfilePage'));
 const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
@@ -95,6 +99,10 @@ function AppRoutes() {
           <Route path="/likes" element={<LikesPage />} />
           <Route path="/messages" element={<MessagesPage />} />
           <Route path="/messages/:conversationId" element={<MessagesPage />} />
+          <Route path="/communities" element={<CommunitiesPage />} />
+          <Route path="/communities/new" element={<CreateCommunityPage />} />
+          <Route path="/communities/:communityId" element={<CommunityDetailPage />} />
+          <Route path="/communities/:communityId/manage" element={<ManageCommunityPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />

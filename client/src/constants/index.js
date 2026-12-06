@@ -200,6 +200,49 @@ export const REPORT_REASONS = [
   { value: 'other', label: 'Something else', description: 'Another safety concern you want reviewed.' },
 ];
 
+export const COMMUNITY_CATEGORIES = [
+  { value: 'faith', label: 'Faith & spirituality', short: 'Faith', icon: 'Sparkles' },
+  { value: 'career', label: 'Career & purpose', short: 'Career', icon: 'Briefcase' },
+  { value: 'technology', label: 'Technology', short: 'Technology', icon: 'Cpu' },
+  { value: 'entrepreneurship', label: 'Entrepreneurship', short: 'Business', icon: 'Rocket' },
+  { value: 'wellness', label: 'Wellness', short: 'Wellness', icon: 'HeartPulse' },
+  { value: 'culture', label: 'Culture & community', short: 'Culture', icon: 'Globe2' },
+  { value: 'music', label: 'Music', short: 'Music', icon: 'Music2' },
+  { value: 'food-dining', label: 'Food & dining', short: 'Food', icon: 'UtensilsCrossed' },
+  { value: 'books', label: 'Books & ideas', short: 'Books', icon: 'BookOpen' },
+  { value: 'travel', label: 'Travel', short: 'Travel', icon: 'Plane' },
+  { value: 'fitness', label: 'Fitness', short: 'Fitness', icon: 'Dumbbell' },
+  { value: 'arts-design', label: 'Arts & design', short: 'Arts', icon: 'Palette' },
+];
+
+export const COMMUNITY_ROLES = [
+  { value: 'owner', label: 'Owner', tone: 'gold' },
+  { value: 'admin', label: 'Administrator', tone: 'royal' },
+  { value: 'moderator', label: 'Moderator', tone: 'success' },
+  { value: 'member', label: 'Member', tone: 'neutral' },
+];
+
+export const COMMUNITY_VISIBILITIES = [
+  {
+    value: 'public',
+    label: 'Public',
+    description: 'Anyone can find and join. The conversation stays inside the community.',
+  },
+  {
+    value: 'private',
+    label: 'Private',
+    description: 'Anyone can find it, but the door is opened by invitation or approval.',
+  },
+];
+
+export function communityCategoryLabel(value, fallback = 'Community') {
+  return COMMUNITY_CATEGORIES.find((category) => category.value === value)?.label || fallback;
+}
+
+export function communityRoleLabel(value, fallback = 'Member') {
+  return COMMUNITY_ROLES.find((role) => role.value === value)?.label || fallback;
+}
+
 export const MEMBERSHIP_PLANS = {
   free: {
     key: 'free',
@@ -279,6 +322,7 @@ export const NOTIFICATION_META = {
   message: { label: 'Message', icon: 'MessageCircle', tone: 'royal' },
   verification: { label: 'Verification', icon: 'BadgeCheck', tone: 'success' },
   moderation: { label: 'Account notice', icon: 'ShieldAlert', tone: 'warning' },
+  community: { label: 'Community', icon: 'UsersRound', tone: 'gold' },
   system: { label: 'MMK', icon: 'Bell', tone: 'neutral' },
 };
 

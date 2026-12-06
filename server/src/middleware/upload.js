@@ -24,6 +24,7 @@ const upload = multer({
 export const uploadProfilePhotos = upload.array('photos', 6);
 export const uploadSinglePhoto = upload.single('photo');
 export const uploadMessageImage = upload.single('image');
+export const uploadCommunityImage = upload.single('image');
 
 export function getUploadedFiles(req) {
   if (req.file) return [req.file];

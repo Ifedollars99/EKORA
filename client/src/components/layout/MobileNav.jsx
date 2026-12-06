@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAppData } from '../../context/AppDataContext';
-import { memberNav } from './navigation';
+import { mobileNav } from './navigation';
 import { cn } from '../../utils/cn';
 
 export default function MobileNav() {
@@ -9,7 +9,7 @@ export default function MobileNav() {
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink/[0.07] bg-white/95 backdrop-blur-lg lg:hidden">
       <div className="mx-auto flex h-[62px] max-w-xl items-stretch justify-between px-1">
-        {memberNav.map((item) => {
+        {mobileNav.map((item) => {
           const Icon = item.icon;
           const badge = item.badge ? counts[item.badge] : 0;
           return (

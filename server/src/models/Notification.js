@@ -6,7 +6,7 @@ const notificationSchema = new mongoose.Schema(
     actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     type: {
       type: String,
-      enum: ['like', 'superlike', 'match', 'message', 'system', 'verification', 'moderation'],
+      enum: ['like', 'superlike', 'match', 'message', 'system', 'verification', 'moderation', 'community'],
       required: true,
     },
     title: { type: String, required: true, maxlength: 120 },

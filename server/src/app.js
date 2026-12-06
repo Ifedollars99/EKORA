@@ -14,6 +14,7 @@ import accountRoutes from './routes/accountRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import blockRoutes from './routes/blockRoutes.js';
+import communityRoutes from './routes/communityRoutes.js';
 import conversationRoutes from './routes/conversationRoutes.js';
 import discoveryRoutes from './routes/discoveryRoutes.js';
 import likeRoutes from './routes/likeRoutes.js';
@@ -67,6 +68,12 @@ app.use('/uploads', (req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   next();
 });
+// Community chat images are private member content. They are never served by
+// the public upload handler; authenticated delivery goes through the community
+// message image route instead.
+app.use('/uploads/private', (_req, res) => {
+  res.status(404).json({ success: false, message: 'Not found.', code: 'NOT_FOUND' });
+});
 app.use(
   '/uploads',
   express.static(config.uploadDir, {
@@ -113,6 +120,7 @@ app.use('/api/members', memberRoutes);
 app.use('/api/discovery', discoveryRoutes);
 app.use('/api/likes', likeRoutes);
 app.use('/api/matches', matchRoutes);
+app.use('/api/communities', communityRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/blocks', blockRoutes);

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Bell, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck } from 'lucide-react';
+import { Bell, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck, UsersRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { conversationsApi, likesApi, matchesApi, notificationsApi } from '../api';
+import { communitiesApi, conversationsApi, likesApi, matchesApi, notificationsApi } from '../api';
 import { useAuth } from './AuthContext';
 import { useSocket } from './SocketContext';
 
@@ -15,6 +15,7 @@ const notificationIcon = (type) => {
   if (type === 'message') return MessageCircle;
   if (type === 'verification') return BadgeCheck;
   if (type === 'moderation') return ShieldAlert;
+  if (type === 'community') return UsersRound;
   return Bell;
 };
 
@@ -59,16 +60,25 @@ export function AppDataProvider({ children }) {
     notifications: 0,
     superLikesRemaining: 0,
     boostsRemaining: 0,
+    communityUnread: 0,
+    communityInvitations: 0,
+    communityRequests: 0,
   });
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState(null);
+  const [activeCommunityId, setActiveCommunityId] = useState(null);
   const activeConversationRef = useRef(null);
+  const activeCommunityRef = useRef(null);
 
   useEffect(() => {
     activeConversationRef.current = activeConversationId;
   }, [activeConversationId]);
+
+  useEffect(() => {
+    activeCommunityRef.current = activeCommunityId;
+  }, [activeCommunityId]);
 
   const refreshCounts = useCallback(async () => {
     if (!user || user.role === 'admin' || !user.onboardingComplete) return;
@@ -77,6 +87,7 @@ export function AppDataProvider({ children }) {
       matchesApi.count(),
       conversationsApi.unreadCount(),
       notificationsApi.unreadCount(),
+      communitiesApi.unread(),
     ]);
     setCounts((current) => {
       const next = { ...current };
@@ -87,6 +98,11 @@ export function AppDataProvider({ children }) {
       if (results[1].status === 'fulfilled') next.matches = results[1].value.matches || 0;
       if (results[2].status === 'fulfilled') next.messages = results[2].value.unread || 0;
       if (results[3].status === 'fulfilled') next.notifications = results[3].value.unread || 0;
+      if (results[4].status === 'fulfilled') {
+        next.communityUnread = results[4].value.unread || 0;
+        next.communityInvitations = results[4].value.invitations || 0;
+        next.communityRequests = results[4].value.pendingRequests || 0;
+      }
       return next;
     });
   }, [user]);
@@ -136,6 +152,9 @@ export function AppDataProvider({ children }) {
         matches: 0,
         messages: 0,
         notifications: 0,
+        communityUnread: 0,
+        communityInvitations: 0,
+        communityRequests: 0,
       }));
       return undefined;
     }
@@ -190,11 +209,37 @@ export function AppDataProvider({ children }) {
       refreshCounts();
     };
 
+    const onCommunityMessage = (message) => {
+      if (!message?.id || String(message.sender) === String(user.id)) return;
+      window.dispatchEvent(new CustomEvent('mmk:community-activity', { detail: message }));
+      if (String(message.communityId) !== String(activeCommunityRef.current)) {
+        setCounts((current) => ({ ...current, communityUnread: current.communityUnread + 1 }));
+      }
+    };
+
+    const onCommunityInvitation = () => {
+      refreshCounts();
+      window.dispatchEvent(new CustomEvent('mmk:community-invitation'));
+    };
+
+    const onCommunityMembership = (payload) => {
+      refreshCounts();
+      window.dispatchEvent(new CustomEvent('mmk:community-membership', { detail: payload }));
+    };
+
+    const onCommunityRead = () => {
+      refreshCounts();
+    };
+
     socket.on('notification:new', onNotification);
     socket.on('message:new', onMessage);
     socket.on('match:new', onMatch);
     socket.on('relationship:removed', onRelationshipRemoved);
     socket.on('messages:read', onRead);
+    socket.on('community:message:new', onCommunityMessage);
+    socket.on('community:invitation', onCommunityInvitation);
+    socket.on('community:membership', onCommunityMembership);
+    socket.on('community:read', onCommunityRead);
 
     return () => {
       socket.off('notification:new', onNotification);
@@ -202,6 +247,10 @@ export function AppDataProvider({ children }) {
       socket.off('match:new', onMatch);
       socket.off('relationship:removed', onRelationshipRemoved);
       socket.off('messages:read', onRead);
+      socket.off('community:message:new', onCommunityMessage);
+      socket.off('community:invitation', onCommunityInvitation);
+      socket.off('community:membership', onCommunityMembership);
+      socket.off('community:read', onCommunityRead);
     };
   }, [socket, user?.id, navigate, refreshCounts]);
 
@@ -219,6 +268,8 @@ export function AppDataProvider({ children }) {
       markAllNotificationsRead,
       activeConversationId,
       setActiveConversationId,
+      activeCommunityId,
+      setActiveCommunityId,
     }),
     [
       counts,
@@ -230,6 +281,7 @@ export function AppDataProvider({ children }) {
       markNotificationRead,
       markAllNotificationsRead,
       activeConversationId,
+      activeCommunityId,
     ]
   );
 

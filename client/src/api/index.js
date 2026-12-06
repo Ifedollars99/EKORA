@@ -74,6 +74,74 @@ export const conversationsApi = {
   unreadCount: () => api.get('/conversations/unread-count').then((res) => res.data.data),
 };
 
+export const communitiesApi = {
+  meta: () => api.get('/communities/meta').then((res) => res.data.data),
+  list: (params) => api.get('/communities', { params }).then((res) => res.data.data),
+  mine: (params) => api.get('/communities', { params: { ...params, scope: 'mine' } }).then((res) => res.data.data),
+  detail: (communityId) => api.get(`/communities/${communityId}`).then((res) => res.data.data),
+  unread: () => api.get('/communities/unread').then((res) => res.data.data),
+  create: (payload) => api.post('/communities', payload).then((res) => res.data.data),
+  update: (communityId, payload) =>
+    api.patch(`/communities/${communityId}`, payload).then((res) => res.data.data),
+  uploadAvatar: (communityId, formData) =>
+    api
+      .post(`/communities/${communityId}/avatar`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
+      })
+      .then((res) => res.data.data),
+  uploadCover: (communityId, formData) =>
+    api
+      .post(`/communities/${communityId}/cover`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
+      })
+      .then((res) => res.data.data),
+  join: (communityId, message) =>
+    api.post(`/communities/${communityId}/join`, { message }).then((res) => res.data.data),
+  leave: (communityId) => api.post(`/communities/${communityId}/leave`).then((res) => res.data),
+  stats: (communityId) => api.get(`/communities/${communityId}/stats`).then((res) => res.data.data),
+  members: (communityId, params) =>
+    api.get(`/communities/${communityId}/members`, { params }).then((res) => res.data.data),
+  updateMember: (communityId, userId, payload) =>
+    api.patch(`/communities/${communityId}/members/${userId}`, payload).then((res) => res.data.data),
+  removeMember: (communityId, userId, ban = false) =>
+    api
+      .delete(`/communities/${communityId}/members/${userId}`, { params: { ban } })
+      .then((res) => res.data),
+  transferOwnership: (communityId, userId) =>
+    api.post(`/communities/${communityId}/transfer-ownership`, { userId }).then((res) => res.data),
+  requests: (communityId, params) =>
+    api.get(`/communities/${communityId}/requests`, { params }).then((res) => res.data.data),
+  decideRequest: (communityId, requestId, action) =>
+    api.patch(`/communities/${communityId}/requests/${requestId}`, { action }).then((res) => res.data.data),
+  invitations: () => api.get('/communities/invitations').then((res) => res.data.data),
+  respondInvitation: (invitationId, action) =>
+    api.post(`/communities/invitations/${invitationId}/respond`, { action }).then((res) => res.data.data),
+  sentInvitations: (communityId) =>
+    api.get(`/communities/${communityId}/invitations`).then((res) => res.data.data),
+  invite: (communityId, payload) =>
+    api.post(`/communities/${communityId}/invitations`, payload).then((res) => res.data.data),
+  revokeInvitation: (invitationId) =>
+    api.delete(`/communities/invitations/${invitationId}`).then((res) => res.data),
+  inviteCandidates: (communityId, params) =>
+    api.get(`/communities/${communityId}/invite-candidates`, { params }).then((res) => res.data.data),
+  messages: (communityId, params) =>
+    api.get(`/communities/${communityId}/messages`, { params }).then((res) => res.data.data),
+  sendMessage: (communityId, text) =>
+    api.post(`/communities/${communityId}/messages`, { text }).then((res) => res.data.data),
+  sendImage: (communityId, formData) =>
+    api
+      .post(`/communities/${communityId}/messages/image`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
+      })
+      .then((res) => res.data.data),
+  deleteMessage: (communityId, messageId) =>
+    api.delete(`/communities/${communityId}/messages/${messageId}`).then((res) => res.data),
+  markRead: (communityId) => api.post(`/communities/${communityId}/read`).then((res) => res.data.data),
+};
+
 export const notificationsApi = {
   list: (params) => api.get('/notifications', { params }).then((res) => res.data.data),
   unreadCount: () => api.get('/notifications/unread-count').then((res) => res.data.data),

@@ -3,8 +3,12 @@ client/dist/
 server/data/
 server/uploads/photos/*
 server/uploads/messages/*
+server/uploads/communities/*
+server/uploads/private/*
 !server/uploads/photos/.gitkeep
 !server/uploads/messages/.gitkeep
+!server/uploads/communities/.gitkeep
+!server/uploads/private/.gitkeep
 .env
 .env.*
 !.env.example

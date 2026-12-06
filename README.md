@@ -1,6 +1,6 @@
 # MMK Matchmaking
 
-A complete Nigerian dating and matchmaking platform for people who are serious about building a relationship. MMK opens straight into a secure phone-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, and real conversations.
+A complete Nigerian dating and matchmaking platform for people who are serious about building a relationship. MMK opens straight into a secure phone-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, real conversations, and private interest-based communities.
 
 The application is a two-part JavaScript project:
 
@@ -24,6 +24,19 @@ The application is a two-part JavaScript project:
 - **Safety tools** including reporting, blocking, unmatching, account deletion, community guidelines, photo moderation, and administrator suspension or banning. Phone numbers are never exposed on public profiles.
 - **Premium architecture** with Free, Gold, and Premium plans. Gold and Premium are presented as launch-list interest only; no fake payment is ever recorded and safety features are never paywalled.
 
+### Communities
+
+Communities are private, interest-based rooms inside MMK. They are not a public social feed: discovery exposes only the metadata needed to find a circle, while chats, member lists, invitations, join requests and shared photos stay behind active membership.
+
+- **Discovery hub** with search, category filters, public/private labels, featured circles, unread counts, and separate Discover, My communities and Invitations tabs.
+- **Community creation** with name, category, description, rules, interest tags, city/state, public or private visibility, avatar and cover uploads, validation and a live card preview.
+- **Membership flows** for instant public joins, private join requests with a note, member invitations, invitation acceptance or decline, and leaving a community. Banned members cannot rejoin.
+- **Role hierarchy** of owner, administrator, moderator and member. Owners appoint staff and can transfer ownership; administrators manage members and settings; moderators review join requests and moderate chat content.
+- **Private group chat** with real-time Socket.IO delivery, typing indicators, read state, load-older history, text messages, and member-only image messages. Staff can remove messages.
+- **Member directory** with role filters, search, member profiles, online state and join dates. Administrators can change roles, mute members temporarily, remove or ban them; only the owner can transfer ownership.
+- **Management console** with community statistics, pending join requests, sent invitations, member controls, settings, access toggles and branding.
+- **Strict privacy boundary**: public discovery can show a private community's name, description, cover, category and member count, but messages, members, requests, invitations and media require active membership. There is no global feed and nothing is posted to a member's dating profile.
+
 ### Administrator experience
 
 - Role-protected console with dashboard statistics, a 14-day registration chart, gender/plan/state/report-reason distributions, and moderation queues.
@@ -38,7 +51,8 @@ The application is a two-part JavaScript project:
 - Input validation, Mongo operator-injection protection, Helmet security headers, CORS allow-listing, API and auth rate limits, protected routes, and role checks on every request.
 - JWT bearer sessions with a `tokenVersion` field so bans, deletions, and "sign out everywhere" revoke existing sessions.
 - Local image processing with Sharp: uploads are resized, converted to WebP, and stored by purpose.
-- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, likes, notifications, reports, and pending photo reviews.
+- Community chat images are written to private storage (`server/uploads/private/community-messages`) instead of the public upload tree. The public `/uploads` handler explicitly rejects `/uploads/private`, and images are delivered only through a membership-checked API route.
+- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, likes, notifications, reports, pending photo reviews, and six communities with memberships, invitations, join requests and private chats.
 
 ---
 
@@ -78,8 +92,10 @@ The first embedded MongoDB launch can take up to two minutes while the binary is
 
 | Role | Phone | Notes |
 | --- | --- | --- |
-| Member | `+2348020000002` | Kemi, Gold member with matches and messages |
+| Member | `+2348020000002` | Kemi, Gold member with matches, messages and community activity |
 | Administrator | `+2348020000001` | Trust and safety console at `/admin` |
+
+Kemi owns **The Lagos Supper Club**, belongs to **Tech Naija Builders** and **Afrobeats & Art Collective**, and has pending invitations to **The Wellness Room** and **Books & Quiet Things**. The Supper Club also has two seeded join requests so the management screens can be exercised immediately. The administrator account is separate from member accounts and does not appear in community membership.
 
 In development the OTP is returned by the API and shown by the sign-in screen. No SMS is sent. Any other valid Nigerian number can also be used to create a fresh member account.
 
@@ -89,7 +105,7 @@ To rebuild the demo data at any time:
 npm run seed -- --reset
 ```
 
-`--reset` removes the seeded users, profiles, likes, matches, messages, reports, subscriptions, blocks, and notifications before recreating them. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
+`--reset` removes the seeded users, profiles, likes, matches, messages, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations and community messages before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
 
 ---
 
@@ -157,13 +173,13 @@ MMK/
 |-- client/
 |   |-- src/
 |   |   |-- api/           Axios client and grouped endpoint helpers
-|   |   |-- components/    Layout, discovery, chat, profile, admin, and UI pieces
+|   |   |-- components/    Layout, discovery, chat, communities, profile, admin, and UI pieces
 |   |   |-- context/       Auth, Socket, and shared app-data state
 |   |   |-- hooks/
 |   |   |-- pages/
 |   |   |   |-- auth/      Phone entry and OTP verification
 |   |   |   |-- onboarding/
-|   |   |   |-- app/       Discover, Matches, Likes, Messages, Profile, Settings...
+|   |   |   |-- app/       Discover, Matches, Likes, Messages, Communities, Profile, Settings...
 |   |   |   |-- admin/     Dashboard, Users, Reports, Photos
 |   |   |-- utils/
 |   |   `-- App.jsx        Route tree, guards, providers, lazy loading
@@ -171,17 +187,19 @@ MMK/
 |-- server/
 |   |-- src/
 |   |   |-- config/        Environment, database
-|   |   |-- controllers/   Auth, profiles, discovery, likes, matches, chat, admin
+|   |   |-- controllers/   Auth, profiles, discovery, likes, matches, chat, communities, admin
 |   |   |-- middleware/    Auth, roles, validation, rate limits, errors
 |   |   |-- models/        User, Profile, Like, Match, Message, Conversation,
-|   |   |                  Notification, Report, Subscription, OTP, Block
+|   |   |                  Notification, Report, Subscription, OTP, Block,
+|   |   |                  Community, CommunityMember, CommunityJoinRequest,
+|   |   |                  CommunityInvitation, CommunityMessage
 |   |   |-- routes/        REST route groups under /api
-|   |   |-- services/      SMS, OTP, images, compatibility, notifications, memberships
-|   |   |-- sockets/       Socket.IO authentication, presence, messaging events
-|   |   |-- seed/          Nigerian demo profiles and relationships
+|   |   |-- services/      SMS, OTP, images, compatibility, notifications, memberships, communities
+|   |   |-- sockets/       Socket.IO authentication, presence, messaging and community chat events
+|   |   |-- seed/          Nigerian demo profiles, relationships, communities and generated assets
 |   |   |-- utils/         Tokens, serializers, phone normalization, errors
 |   |   `-- validators/
-|   |-- uploads/           Local photo and message-image storage
+|   |-- uploads/           Public photo storage plus private community-message media
 |   `-- data/              Embedded development MongoDB (gitignored)
 |-- .env.example
 `-- README.md
@@ -208,6 +226,14 @@ A Like or Super Like is stored once per direction. When the other member has alr
 
 Only members of an active match can open a conversation. Socket.IO authenticates with the same JWT, tracks presence, joins personal and conversation rooms, and blocks sends from unmatched or blocked pairs. Messages are stored before they are emitted, read receipts update per participant, and images are processed through Sharp before their URL is sent.
 
+### Communities
+
+Community discovery returns only active communities and only the metadata a signed-in member needs to decide whether to join. A public community can be joined immediately. A private community shows its name, description, cover, category, location and member count, but creates a join request instead; its chat, member list, invitations, requests and media stay closed until the request is approved. Members can also be invited directly when the community allows it, and invitations can be accepted or declined from the Communities page.
+
+Every community route and Socket.IO room re-checks active membership on the server. Roles are ordered owner, administrator, moderator and member. The owner cannot be demoted or removed through member management; only the owner appoints administrators and moderators or transfers ownership. Administrators can review join requests, invite members, change roles, mute people temporarily, remove or ban members, and edit settings and branding. Moderators can review join requests and delete chat messages. Banned members cannot rejoin through a new request.
+
+Community chat is deliberately not a global feed. Messages are stored per community, emitted only to that community's Socket.IO room, and read state is tracked per member. Text and image messages support load-older history. Chat photos are stored outside the public upload tree in `server/uploads/private/community-messages/`; the browser loads them through `GET /api/communities/:communityId/messages/:messageId/image?token=...`, which verifies the bearer token and active membership before streaming the file. The static `/uploads/private` path always returns 404.
+
 ### Premium plans
 
 `GET /api/subscriptions/plans` describes Free, Gold, and Premium. Gold and Premium interest is recorded as a pending Subscription with `provider: none`; there is no checkout, no fake charge, and no premium-only access to safety tools. The architecture is ready for a Paystack webhook to activate a subscription once real payments are enabled.
@@ -227,6 +253,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 | Likes | `POST /likes/:userId`, `GET /likes/received`, `GET /likes/sent`, `GET /likes/counts` |
 | Matches | `GET /matches`, `DELETE /matches/:id` |
 | Conversations | `GET /conversations`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`, `PATCH /conversations/:id/read` |
+| Communities | `GET/POST /communities`, `GET/PATCH /communities/:id`, `POST /communities/:id/join`, `POST /communities/:id/leave`, `GET /communities/:id/members`, `PATCH/DELETE /communities/:id/members/:userId`, `GET /communities/:id/requests`, `PATCH /communities/:id/requests/:requestId`, `GET/POST /communities/:id/invitations`, `POST /communities/invitations/:id/respond`, `GET/POST /communities/:id/messages`, `POST /communities/:id/messages/image`, `DELETE /communities/:id/messages/:messageId`, `GET /communities/:id/messages/:messageId/image` |
 | Notifications | `GET /notifications`, `PATCH /notifications/read`, `PATCH /notifications/:id/read` |
 | Safety | `POST /reports`, `GET/POST/DELETE /blocks`, `DELETE /account` |
 | Subscriptions | `GET /subscriptions/plans`, `GET /subscriptions/me`, `POST /subscriptions/interest` |
@@ -249,6 +276,11 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - **Subscription** - plan, status, price, interval, provider reference, features, start and expiry.
 - **OtpVerification** - hashed code, purpose, expiry, attempts, resend time, request metadata.
 - **Block** - blocker and blocked pair.
+- **Community** - name, slug, description, category, visibility, avatar/cover, tags, rules, location, owner, member and message counters, last message summary, activity, featured/status flags, and member-invite/chat settings.
+- **CommunityMember** - community, user, role (`owner`, `admin`, `moderator`, `member`), active/banned status, join date, inviter, last-read time, and temporary mute state.
+- **CommunityJoinRequest** - community, user, optional note, pending/approved/rejected/cancelled state, and reviewer metadata.
+- **CommunityInvitation** - community, inviter, invitee, optional message, pending/accepted/declined/revoked/expired state, response time and 30-day expiry.
+- **CommunityMessage** - community, sender, text or private image metadata, hidden/moderation state, and timestamps.
 
 ---
 
@@ -262,6 +294,9 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - Helmet, an explicit CORS allow-list, Mongo operator sanitization, body limits, API-wide rate limits, and stricter auth limits are enabled.
 - Uploads are type-checked, size-limited, and re-encoded through Sharp. Production can require manual approval before a photo appears.
 - Reports, blocks, suspensions, bans, deletion, and logout-all are implemented server-side, not just hidden in the UI.
+- Community access is enforced server-side, not by hiding UI. Discovery may show a private community's public metadata, but its member list, requests, invitations, messages and media return `403` without active membership. Leaving or being removed revokes access immediately.
+- Community chat photos are never served from the public upload tree. They are delivered by an authenticated, membership-checked API route, and `/uploads/private` is explicitly blocked with a `404`.
+- The community owner cannot be demoted or removed through member management. Only the owner can appoint administrators/moderators or transfer ownership, and banned members cannot rejoin.
 - Uploaded files are served from the API origin with `nosniff` and an explicit cross-origin resource policy.
 
 ### Upload storage in production
@@ -270,8 +305,9 @@ The development setup stores images on the local disk under `server/uploads` and
 
 1. Put uploads on a persistent volume or, preferably, private object storage (S3, Cloudflare R2, Backblaze B2) behind signed URLs or a CDN.
 2. Keep originals private and serve only the processed WebP derivatives needed by the UI.
-3. Retain the moderation queue. Auto-approval is a development convenience and is off by default in production.
-4. Back up the storage bucket or volume separately from MongoDB. Rejected photos are deleted by the server.
+3. Keep community chat images in a private bucket and continue delivering them through an authenticated membership check (or short-lived signed URLs). Never place them on a public CDN path.
+4. Retain the moderation queue. Auto-approval is a development convenience and is off by default in production.
+5. Back up the storage bucket or volume separately from MongoDB. Rejected photos are deleted by the server.
 
 ---
 
@@ -282,7 +318,7 @@ The development setup stores images on the local disk under `server/uploads` and
 3. Set `AUTO_APPROVE_UPLOADS=false`, `SEED_ON_START=false`, and `ALLOW_PROD_SEED=false`.
 4. Run `npm run build` and serve the generated `client/dist` through the API or a static host.
 5. Terminate TLS at a reverse proxy or platform load balancer and forward `X-Forwarded-*` headers. The API already trusts one proxy hop in production.
-6. Put MongoDB, uploads, and logs on managed or backed-up infrastructure. Run more than one API instance only after adding a shared Socket.IO adapter (for example Redis) and shared upload storage.
+6. Put MongoDB, uploads, and logs on managed or backed-up infrastructure. Keep community chat media in private storage and preserve the membership check when moving from local disk to object storage. Run more than one API instance only after adding a shared Socket.IO adapter (for example Redis) and shared upload storage.
 7. Add real Paystack checkout and webhook verification before accepting money. Nothing in this repository charges a card today.
 8. Configure uptime checks against `/api/health` and alert on database or SMS failures.
 
@@ -292,6 +328,7 @@ The development setup stores images on the local disk under `server/uploads` and
 
 - **Payments are not live.** Gold and Premium collect launch-list interest as pending subscriptions. This is intentional so the product never fakes a successful payment.
 - **SMS is mocked in development.** Real delivery requires provider credentials and production mode.
+- **There is no public social feed.** Communities expose discovery metadata only; chats, members, invitations, requests and media stay inside the community. This is intentional.
 - **Photos use local disk storage.** A multi-instance production deployment should move to object storage.
 - **Socket.IO uses the default in-memory adapter.** Horizontal scaling needs a shared adapter.
 - **There is no email or social login.** The product is deliberately phone-first for the Nigerian market.
@@ -306,5 +343,7 @@ curl http://localhost:5000/api/health
 ```
 
 The health response should report `status: ok`, a connected database, a clearly labeled SMS mode, and `payments.enabled: false`.
+
+For a quick Communities check, sign in as Kemi and open `/communities`. The seeded state should show six circles, three joined communities and two invitations. The Supper Club owner view should expose the private chat, member directory and management console with two pending join requests. Opening **Faith & Purpose Circle** as a non-member should show the request-to-join gate without member content. Community chat images should load only for active members, and a direct request to `/uploads/private/...` should return `404`.
 
 Demo data is intentionally realistic but fictional. The people, conversations, and reports exist only to exercise the product locally.

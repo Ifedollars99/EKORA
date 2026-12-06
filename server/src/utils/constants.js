@@ -134,6 +134,39 @@ export const REPORT_REASONS = [
 ];
 export const REPORT_REASON_VALUES = REPORT_REASONS.map((item) => item.value);
 
+export const COMMUNITY_CATEGORIES = [
+  { value: 'faith', label: 'Faith & spirituality' },
+  { value: 'career', label: 'Career & purpose' },
+  { value: 'technology', label: 'Technology' },
+  { value: 'entrepreneurship', label: 'Entrepreneurship' },
+  { value: 'wellness', label: 'Wellness' },
+  { value: 'culture', label: 'Culture & community' },
+  { value: 'music', label: 'Music' },
+  { value: 'food-dining', label: 'Food & dining' },
+  { value: 'books', label: 'Books & ideas' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'fitness', label: 'Fitness' },
+  { value: 'arts-design', label: 'Arts & design' },
+];
+export const COMMUNITY_CATEGORY_VALUES = COMMUNITY_CATEGORIES.map((item) => item.value);
+
+export const COMMUNITY_ROLES = [
+  { value: 'owner', label: 'Owner' },
+  { value: 'admin', label: 'Administrator' },
+  { value: 'moderator', label: 'Moderator' },
+  { value: 'member', label: 'Member' },
+];
+export const COMMUNITY_ROLE_VALUES = COMMUNITY_ROLES.map((item) => item.value);
+
+export const COMMUNITY_VISIBILITIES = [
+  { value: 'public', label: 'Public', description: 'Anyone can find and join this community.' },
+  {
+    value: 'private',
+    label: 'Private',
+    description: 'Anyone can find it, but members must be approved or invited before they can join.',
+  },
+];
+
 export const MEMBERSHIP_PLANS = {
   free: {
     key: 'free',

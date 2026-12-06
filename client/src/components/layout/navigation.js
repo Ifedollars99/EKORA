@@ -1,7 +1,8 @@
-import { Compass, Heart, HeartHandshake, MessageCircle, Settings, UserRound } from 'lucide-react';
+import { Compass, Heart, HeartHandshake, MessageCircle, Settings, UserRound, UsersRound } from 'lucide-react';
 
 export const memberNav = [
   { to: '/discover', label: 'Discover', icon: Compass },
+  { to: '/communities', label: 'Communities', icon: UsersRound, badge: 'communityUnread' },
   { to: '/matches', label: 'Matches', icon: HeartHandshake },
   { to: '/likes', label: 'Likes', icon: Heart, badge: 'likesReceived' },
   { to: '/messages', label: 'Messages', icon: MessageCircle, badge: 'messages' },
@@ -9,8 +10,14 @@ export const memberNav = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
+// Settings stays in the account menu on small screens so the primary member
+// actions still fit comfortably at 390px.
+export const mobileNav = memberNav.filter((item) => item.to !== '/settings');
+
 export const pageTitles = [
   { match: '/discover', title: 'Discover' },
+  { match: '/communities/new', title: 'Create community' },
+  { match: '/communities', title: 'Communities' },
   { match: '/matches', title: 'Your matches' },
   { match: '/likes', title: 'Likes' },
   { match: '/messages', title: 'Messages' },

@@ -2,6 +2,11 @@ import mongoose from 'mongoose';
 import config from '../config/env.js';
 import { connectDB, disconnectDB } from '../config/db.js';
 import Block from '../models/Block.js';
+import Community from '../models/Community.js';
+import CommunityInvitation from '../models/CommunityInvitation.js';
+import CommunityJoinRequest from '../models/CommunityJoinRequest.js';
+import CommunityMember from '../models/CommunityMember.js';
+import CommunityMessage from '../models/CommunityMessage.js';
 import Conversation from '../models/Conversation.js';
 import Like from '../models/Like.js';
 import Match from '../models/Match.js';
@@ -13,6 +18,12 @@ import Report from '../models/Report.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 import { calculateProfileCompletion } from '../utils/profileCompletion.js';
+import { ensureCommunityAssets } from './communityAssets.js';
+import {
+  SEED_COMMUNITIES,
+  SEED_COMMUNITY_INVITATIONS,
+  SEED_COMMUNITY_REQUESTS,
+} from './communitySeedData.js';
 import { NOTIFICATION_SEED, SEED_PROFILES, SEED_RELATIONSHIPS } from './seedData.js';
 
 const photo = (filename, { primary = false, status = 'approved' } = {}) => ({
@@ -221,6 +232,150 @@ async function seedMatch({
   return { match, conversation, messages: createdMessages };
 }
 
+async function seedCommunities(accounts) {
+  const assets = await ensureCommunityAssets();
+  const communities = {};
+  const seededInvitations = [];
+
+  for (const definition of SEED_COMMUNITIES) {
+    const ownerAccount = accounts[definition.owner];
+    if (!ownerAccount) continue;
+    const createdAt = atDaysAgo(definition.daysAgo);
+    const memberEntries = new Map();
+    memberEntries.set(definition.owner, 'owner');
+    (definition.admins || []).forEach((key) => memberEntries.set(key, 'admin'));
+    (definition.moderators || []).forEach((key) => memberEntries.set(key, 'moderator'));
+    (definition.members || []).forEach((key) => {
+      if (!memberEntries.has(key)) memberEntries.set(key, 'member');
+    });
+    const validEntries = [...memberEntries.entries()].filter(([key]) => accounts[key]);
+
+    const community = await Community.create({
+      name: definition.name,
+      slug: definition.key,
+      description: definition.description,
+      category: definition.category,
+      visibility: definition.visibility,
+      tags: definition.tags || [],
+      rules: definition.rules || '',
+      state: definition.state || '',
+      city: definition.city || '',
+      createdBy: ownerAccount.user._id,
+      memberCount: validEntries.length,
+      featured: Boolean(definition.featured),
+      settings: { allowMemberInvites: true, chatEnabled: true },
+      avatar: assets[definition.key]?.avatar || null,
+      cover: assets[definition.key]?.cover || null,
+      createdAt,
+      updatedAt: createdAt,
+      lastActivityAt: createdAt,
+    });
+
+    const membershipDocs = [];
+    for (const [index, [key, role]] of validEntries.entries()) {
+      const account = accounts[key];
+      const joinedAt =
+        role === 'owner' ? createdAt : atDaysAgo(Math.max(1, definition.daysAgo - 8 - index * 4));
+      const lastReadAt = atDaysAgo(0, role === 'owner' ? 8 : 10 + (index % 4));
+      const membership = await CommunityMember.create({
+        community: community._id,
+        user: account.user._id,
+        role,
+        status: 'active',
+        joinedAt,
+        lastReadAt,
+      });
+      await CommunityMember.collection.updateOne(
+        { _id: membership._id },
+        { $set: { createdAt: joinedAt, updatedAt: joinedAt } }
+      );
+      membershipDocs.push(membership);
+    }
+
+    const messageDocs = [];
+    for (const item of definition.messages || []) {
+      const account = accounts[item.from];
+      if (!account) continue;
+      const messageAt = atDaysAgo(item.daysAgo || 0, item.hoursAgo || 0);
+      const message = await CommunityMessage.create({
+        community: community._id,
+        sender: account.user._id,
+        type: 'text',
+        text: item.text,
+        createdAt: messageAt,
+        updatedAt: messageAt,
+      });
+      await CommunityMessage.collection.updateOne(
+        { _id: message._id },
+        { $set: { createdAt: messageAt, updatedAt: messageAt } }
+      );
+      messageDocs.push(message);
+    }
+
+    const latest = messageDocs[messageDocs.length - 1];
+    community.messageCount = messageDocs.length;
+    community.lastActivityAt = latest?.createdAt || createdAt;
+    community.lastMessage = latest
+      ? {
+          text: latest.text.slice(0, 180),
+          sender: latest.sender,
+          type: 'text',
+          at: latest.createdAt,
+        }
+      : null;
+    community.memberCount = membershipDocs.length;
+    await community.save();
+    await Community.collection.updateOne(
+      { _id: community._id },
+      { $set: { createdAt, updatedAt: createdAt } }
+    );
+    communities[definition.key] = community;
+  }
+
+  for (const definition of SEED_COMMUNITY_INVITATIONS) {
+    const community = communities[definition.community];
+    const inviter = accounts[definition.inviter]?.user;
+    const invitee = accounts[definition.invitee]?.user;
+    if (!community || !inviter || !invitee) continue;
+    const createdAt = atDaysAgo(definition.daysAgo || 0, definition.hoursAgo || 0);
+    const invitation = await CommunityInvitation.create({
+      community: community._id,
+      inviter: inviter._id,
+      invitee: invitee._id,
+      message: definition.message || '',
+      status: definition.status || 'pending',
+      createdAt,
+      updatedAt: createdAt,
+    });
+    await CommunityInvitation.collection.updateOne(
+      { _id: invitation._id },
+      { $set: { createdAt, updatedAt: createdAt } }
+    );
+    seededInvitations.push({ invitation, community, inviter });
+  }
+
+  for (const definition of SEED_COMMUNITY_REQUESTS) {
+    const community = communities[definition.community];
+    const user = accounts[definition.user]?.user;
+    if (!community || !user) continue;
+    const createdAt = atDaysAgo(definition.daysAgo || 0, definition.hoursAgo || 0);
+    const request = await CommunityJoinRequest.create({
+      community: community._id,
+      user: user._id,
+      message: definition.message || '',
+      status: definition.status || 'pending',
+      createdAt,
+      updatedAt: createdAt,
+    });
+    await CommunityJoinRequest.collection.updateOne(
+      { _id: request._id },
+      { $set: { createdAt, updatedAt: createdAt } }
+    );
+  }
+
+  return { communities, invitations: seededInvitations };
+}
+
 export async function runSeed({ force = false, silent = false } = {}) {
   const existing = await User.countDocuments({});
   if (existing > 0 && !force) {
@@ -234,6 +389,11 @@ export async function runSeed({ force = false, silent = false } = {}) {
   if (force) {
     await Promise.all([
       Block.deleteMany({}),
+      Community.deleteMany({}),
+      CommunityInvitation.deleteMany({}),
+      CommunityJoinRequest.deleteMany({}),
+      CommunityMember.deleteMany({}),
+      CommunityMessage.deleteMany({}),
       Conversation.deleteMany({}),
       Like.deleteMany({}),
       Match.deleteMany({}),
@@ -282,6 +442,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
     accounts[person.key] = account;
   }
 
+  const seededCommunityData = await seedCommunities(accounts);
+
   for (const relationship of SEED_RELATIONSHIPS.likes) {
     const from = accounts[relationship[0]]?.user;
     const to = accounts[relationship[1]]?.user;
@@ -317,6 +479,20 @@ export async function runSeed({ force = false, silent = false } = {}) {
       link: notification.link,
       readAt: notification.read ? atDaysAgo(1) : null,
       createdAt: atDaysAgo(notification.daysAgo, notification.hoursAgo || 0),
+    });
+  }
+  for (const { invitation, community, inviter } of seededCommunityData.invitations) {
+    const invitee = accounts.kemi?.user;
+    if (!invitee || String(invitation.invitee) !== String(invitee._id)) continue;
+    notifications.push({
+      recipient: invitee._id,
+      actor: inviter._id,
+      type: 'community',
+      title: `Invitation to ${community.name}`,
+      body: invitation.message || 'You have been invited to join a private MMK community.',
+      link: '/communities?tab=invitations',
+      readAt: null,
+      createdAt: invitation.createdAt,
     });
   }
   if (notifications.length) await Notification.insertMany(notifications.filter((item) => item.recipient));
@@ -405,6 +581,9 @@ export async function runSeed({ force = false, silent = false } = {}) {
     matches: await Match.countDocuments({}),
     messages: await Message.countDocuments({}),
     reports: await Report.countDocuments({}),
+    communities: await Community.countDocuments({ status: 'active' }),
+    communityMembers: await CommunityMember.countDocuments({ status: 'active' }),
+    communityMessages: await CommunityMessage.countDocuments({ hidden: false }),
   };
 
   if (!silent) {

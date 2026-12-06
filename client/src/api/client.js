@@ -28,6 +28,16 @@ export function assetUrl(path) {
   return apiOrigin ? `${apiOrigin}${path}` : path;
 }
 
+// Private community media is delivered by an authenticated API route. The
+// access token is appended because an <img> element cannot set headers.
+export function privateAssetUrl(path) {
+  if (!path) return '';
+  const url = assetUrl(path);
+  const token = getStoredToken();
+  if (!token) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+}
+
 const api = axios.create({
   baseURL: API_BASE,
   timeout: 20000,
