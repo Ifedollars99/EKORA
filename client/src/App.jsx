@@ -15,6 +15,7 @@ const VerifyPage = lazy(() => import('./pages/auth/VerifyPage'));
 const OnboardingPage = lazy(() => import('./pages/onboarding/OnboardingPage'));
 
 const DiscoverPage = lazy(() => import('./pages/app/DiscoverPage'));
+const StoriesPage = lazy(() => import('./pages/app/StoriesPage'));
 const MatchesPage = lazy(() => import('./pages/app/MatchesPage'));
 const LikesPage = lazy(() => import('./pages/app/LikesPage'));
 const MessagesPage = lazy(() => import('./pages/app/MessagesPage'));
@@ -95,6 +96,7 @@ function AppRoutes() {
           }
         >
           <Route path="/discover" element={<DiscoverPage />} />
+          <Route path="/stories" element={<StoriesPage />} />
           <Route path="/matches" element={<MatchesPage />} />
           <Route path="/likes" element={<LikesPage />} />
           <Route path="/messages" element={<MessagesPage />} />

@@ -142,6 +142,27 @@ export const communitiesApi = {
   markRead: (communityId) => api.post(`/communities/${communityId}/read`).then((res) => res.data.data),
 };
 
+export const storiesApi = {
+  meta: () => api.get('/stories/meta').then((res) => res.data.data),
+  tray: () => api.get('/stories/tray').then((res) => res.data.data),
+  audienceOptions: () => api.get('/stories/audience-options').then((res) => res.data.data),
+  get: (storyId) => api.get(`/stories/${storyId}`).then((res) => res.data.data),
+  create: (formData) =>
+    api
+      .post('/stories', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 90000,
+      })
+      .then((res) => res.data),
+  view: (storyId) => api.post(`/stories/${storyId}/view`).then((res) => res.data.data),
+  react: (storyId, emoji) =>
+    api.post(`/stories/${storyId}/reactions`, { emoji }).then((res) => res.data),
+  reply: (storyId, text) =>
+    api.post(`/stories/${storyId}/replies`, { text }).then((res) => res.data),
+  insights: (storyId) => api.get(`/stories/${storyId}/insights`).then((res) => res.data.data),
+  remove: (storyId) => api.delete(`/stories/${storyId}`).then((res) => res.data),
+};
+
 export const notificationsApi = {
   list: (params) => api.get('/notifications', { params }).then((res) => res.data.data),
   unreadCount: () => api.get('/notifications/unread-count').then((res) => res.data.data),

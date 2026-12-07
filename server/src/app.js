@@ -23,6 +23,7 @@ import memberRoutes from './routes/memberRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import storyRoutes from './routes/storyRoutes.js';
 import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import { smsStatus } from './services/smsService.js';
 
@@ -121,6 +122,7 @@ app.use('/api/discovery', discoveryRoutes);
 app.use('/api/likes', likeRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/communities', communityRoutes);
+app.use('/api/stories', storyRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/blocks', blockRoutes);

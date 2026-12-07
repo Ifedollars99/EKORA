@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Bell, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck, UsersRound } from 'lucide-react';
+import { Bell, Camera, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck, UsersRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { communitiesApi, conversationsApi, likesApi, matchesApi, notificationsApi } from '../api';
 import { useAuth } from './AuthContext';
@@ -16,6 +16,7 @@ const notificationIcon = (type) => {
   if (type === 'verification') return BadgeCheck;
   if (type === 'moderation') return ShieldAlert;
   if (type === 'community') return UsersRound;
+  if (type === 'story') return Camera;
   return Bell;
 };
 
@@ -231,6 +232,10 @@ export function AppDataProvider({ children }) {
       refreshCounts();
     };
 
+    const onStoryActivity = (payload) => {
+      window.dispatchEvent(new CustomEvent('mmk:story-activity', { detail: payload }));
+    };
+
     socket.on('notification:new', onNotification);
     socket.on('message:new', onMessage);
     socket.on('match:new', onMatch);
@@ -240,6 +245,11 @@ export function AppDataProvider({ children }) {
     socket.on('community:invitation', onCommunityInvitation);
     socket.on('community:membership', onCommunityMembership);
     socket.on('community:read', onCommunityRead);
+    socket.on('story:new', onStoryActivity);
+    socket.on('story:removed', onStoryActivity);
+    socket.on('story:view', onStoryActivity);
+    socket.on('story:reaction', onStoryActivity);
+    socket.on('story:reply', onStoryActivity);
 
     return () => {
       socket.off('notification:new', onNotification);
@@ -251,6 +261,11 @@ export function AppDataProvider({ children }) {
       socket.off('community:invitation', onCommunityInvitation);
       socket.off('community:membership', onCommunityMembership);
       socket.off('community:read', onCommunityRead);
+      socket.off('story:new', onStoryActivity);
+      socket.off('story:removed', onStoryActivity);
+      socket.off('story:view', onStoryActivity);
+      socket.off('story:reaction', onStoryActivity);
+      socket.off('story:reply', onStoryActivity);
     };
   }, [socket, user?.id, navigate, refreshCounts]);
 

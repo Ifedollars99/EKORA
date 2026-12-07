@@ -33,7 +33,9 @@ export default function MobileNav() {
                       </span>
                     ) : null}
                   </span>
-                  <span className="max-w-full truncate">{item.label === 'My profile' ? 'Profile' : item.label}</span>
+                  <span className="max-w-full truncate">
+                    {item.shortLabel || (item.label === 'My profile' ? 'Profile' : item.label)}
+                  </span>
                   {isActive ? <span className="absolute bottom-1 h-1 w-1 rounded-full bg-gold-500" /> : null}
                 </>
               )}

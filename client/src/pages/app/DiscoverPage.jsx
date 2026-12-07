@@ -22,6 +22,7 @@ import DiscoveryFilters, { activeFilterCount } from '../../components/profile/Di
 import ProfileDetailsModal from '../../components/profile/ProfileDetailsModal';
 import ReportModal from '../../components/profile/ReportModal';
 import MatchCelebration from '../../components/profile/MatchCelebration';
+import StoriesTray from '../../components/stories/StoriesTray';
 import { blocksApi, discoveryApi, likesApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
@@ -200,6 +201,8 @@ export default function DiscoverPage() {
           </>
         }
       />
+
+      <StoriesTray hideHeader />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="relative overflow-hidden rounded-3xl bg-ink p-4 text-white shadow-card sm:p-5">

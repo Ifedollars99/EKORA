@@ -17,9 +17,9 @@ export function errorHandler(error, _req, res, _next) {
     code = 'UPLOAD_ERROR';
     message =
       error.code === 'LIMIT_FILE_SIZE'
-        ? 'That image is larger than 8MB. Please choose a smaller photo.'
+        ? 'That file is larger than the allowed upload size. Please choose a smaller file.'
         : error.code === 'LIMIT_FILE_COUNT'
-          ? 'You can upload up to 6 photos at once.'
+          ? 'You can upload up to 6 files at once.'
           : 'We could not process that upload.';
   }
 

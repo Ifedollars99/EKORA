@@ -1,8 +1,9 @@
-import { Compass, Heart, HeartHandshake, MessageCircle, Settings, UserRound, UsersRound } from 'lucide-react';
+import { Camera, Compass, Heart, HeartHandshake, MessageCircle, Settings, UserRound, UsersRound } from 'lucide-react';
 
 export const memberNav = [
   { to: '/discover', label: 'Discover', icon: Compass },
-  { to: '/communities', label: 'Communities', icon: UsersRound, badge: 'communityUnread' },
+  { to: '/stories', label: 'Stories', icon: Camera },
+  { to: '/communities', label: 'Communities', shortLabel: 'Community', icon: UsersRound, badge: 'communityUnread' },
   { to: '/matches', label: 'Matches', icon: HeartHandshake },
   { to: '/likes', label: 'Likes', icon: Heart, badge: 'likesReceived' },
   { to: '/messages', label: 'Messages', icon: MessageCircle, badge: 'messages' },
@@ -16,6 +17,7 @@ export const mobileNav = memberNav.filter((item) => item.to !== '/settings');
 
 export const pageTitles = [
   { match: '/discover', title: 'Discover' },
+  { match: '/stories', title: 'Stories' },
   { match: '/communities/new', title: 'Create community' },
   { match: '/communities', title: 'Communities' },
   { match: '/matches', title: 'Your matches' },

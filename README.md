@@ -20,7 +20,8 @@ The application is a two-part JavaScript project:
 - **Like, Pass, and Super Like** actions, mutual matching, match celebrations, and a likes inbox with received and sent tabs.
 - **Real-time one-to-one messaging** for matched members only: Socket.IO delivery, typing indicators, online presence, read receipts, unread counts, timestamps, and image messages.
 - **Detailed profiles** with multiple moderated photos, verification badges, editing, visibility controls, and partner preferences.
-- **Notifications** for likes, Super Likes, matches, messages, reports, and account updates.
+- **Notifications** for likes, Super Likes, matches, messages, stories, reports, and account updates.
+- **Private Stories** for matches, selected friends, communities, or specific people. Photos and short videos disappear after 24 hours, with views, reactions, private replies and owner insights.
 - **Safety tools** including reporting, blocking, unmatching, account deletion, community guidelines, photo moderation, and administrator suspension or banning. Phone numbers are never exposed on public profiles.
 - **Premium architecture** with Free, Gold, and Premium plans. Gold and Premium are presented as launch-list interest only; no fake payment is ever recorded and safety features are never paywalled.
 
@@ -37,6 +38,17 @@ Communities are private, interest-based rooms inside MMK. They are not a public 
 - **Management console** with community statistics, pending join requests, sent invitations, member controls, settings, access toggles and branding.
 - **Strict privacy boundary**: public discovery can show a private community's name, description, cover, category and member count, but messages, members, requests, invitations and media require active membership. There is no global feed and nothing is posted to a member's dating profile.
 
+### Stories
+
+Stories are private, 24-hour moments shared with a chosen audience — never a public feed. A member can post a photo or a short video (up to 30 seconds), add a caption and simple text or emoji overlays, and choose exactly who may see it.
+
+- **Audience is required**: matches, one or more active communities, specific viewers, or any combination. A story without an audience is rejected, and "everyone" is never an option.
+- **Privacy is re-checked on every read**: specific viewers must still be matched with the owner or share an active community. Community audiences require both owner and viewer to be active members. Blocking, unmatching or leaving a community revokes access immediately.
+- **24-hour expiry**: the API only returns unexpired stories, and a cleanup job runs on boot and every 10 minutes to delete expired story rows and media. Owners can delete a story earlier from their viewer.
+- **Viewer experience**: a horizontal tray with profile photos and subtle gold active-story rings, a full-screen viewer with progress bars and tap/arrow navigation, owner view counts, reactions, private replies and an insights panel.
+- **Private media**: story uploads are processed with Sharp (images) or signature-checked (videos) and written to `server/uploads/private/stories/`. They stream only through an authenticated route, and `/uploads/private` remains blocked.
+- **Real-time activity**: views, reactions and replies reach the owner over Socket.IO; reactions and replies also create notifications that link back to the story.
+
 ### Administrator experience
 
 - Role-protected console with dashboard statistics, a 14-day registration chart, gender/plan/state/report-reason distributions, and moderation queues.
@@ -50,8 +62,8 @@ Communities are private, interest-based rooms inside MMK. They are not a public 
 - Production build succeeds through Vite; server and client run together with one command.
 - Input validation, Mongo operator-injection protection, Helmet security headers, CORS allow-listing, API and auth rate limits, protected routes, and role checks on every request.
 - JWT bearer sessions with a `tokenVersion` field so bans, deletions, and "sign out everywhere" revoke existing sessions.
-- Local image processing with Sharp: uploads are resized, converted to WebP, and stored by purpose.
-- Community chat images are written to private storage (`server/uploads/private/community-messages`) instead of the public upload tree. The public `/uploads` handler explicitly rejects `/uploads/private`, and images are delivered only through a membership-checked API route.
+- Local image processing with Sharp: uploads are resized, converted to WebP, and stored by purpose. Story videos are MIME- and signature-checked, with a 30 MB cap.
+- Community chat images and story media are written to private storage (`server/uploads/private/community-messages` and `server/uploads/private/stories`) instead of the public upload tree. The public `/uploads` handler explicitly rejects `/uploads/private`, and both are delivered only through authenticated, permission-checked API routes.
 - Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, likes, notifications, reports, pending photo reviews, and six communities with memberships, invitations, join requests and private chats.
 
 ---
@@ -105,7 +117,7 @@ To rebuild the demo data at any time:
 npm run seed -- --reset
 ```
 
-`--reset` removes the seeded users, profiles, likes, matches, messages, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations and community messages before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
+`--reset` removes the seeded users, profiles, likes, matches, messages, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations, community messages, stories, story views, reactions and replies before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
 
 ---
 
@@ -173,13 +185,13 @@ MMK/
 |-- client/
 |   |-- src/
 |   |   |-- api/           Axios client and grouped endpoint helpers
-|   |   |-- components/    Layout, discovery, chat, communities, profile, admin, and UI pieces
+|   |   |-- components/    Layout, discovery, chat, communities, stories, profile, admin, and UI pieces
 |   |   |-- context/       Auth, Socket, and shared app-data state
 |   |   |-- hooks/
 |   |   |-- pages/
 |   |   |   |-- auth/      Phone entry and OTP verification
 |   |   |   |-- onboarding/
-|   |   |   |-- app/       Discover, Matches, Likes, Messages, Communities, Profile, Settings...
+|   |   |   |-- app/       Discover, Stories, Matches, Likes, Messages, Communities, Profile, Settings...
 |   |   |   |-- admin/     Dashboard, Users, Reports, Photos
 |   |   |-- utils/
 |   |   `-- App.jsx        Route tree, guards, providers, lazy loading
@@ -187,19 +199,20 @@ MMK/
 |-- server/
 |   |-- src/
 |   |   |-- config/        Environment, database
-|   |   |-- controllers/   Auth, profiles, discovery, likes, matches, chat, communities, admin
+|   |   |-- controllers/   Auth, profiles, discovery, likes, matches, chat, communities, stories, admin
 |   |   |-- middleware/    Auth, roles, validation, rate limits, errors
 |   |   |-- models/        User, Profile, Like, Match, Message, Conversation,
 |   |   |                  Notification, Report, Subscription, OTP, Block,
 |   |   |                  Community, CommunityMember, CommunityJoinRequest,
-|   |   |                  CommunityInvitation, CommunityMessage
+|   |   |                  CommunityInvitation, CommunityMessage,
+|   |   |                  Story, StoryView, StoryReaction, StoryReply
 |   |   |-- routes/        REST route groups under /api
-|   |   |-- services/      SMS, OTP, images, compatibility, notifications, memberships, communities
+|   |   |-- services/      SMS, OTP, images, compatibility, notifications, memberships, communities, stories
 |   |   |-- sockets/       Socket.IO authentication, presence, messaging and community chat events
 |   |   |-- seed/          Nigerian demo profiles, relationships, communities and generated assets
 |   |   |-- utils/         Tokens, serializers, phone normalization, errors
 |   |   `-- validators/
-|   |-- uploads/           Public photo storage plus private community-message media
+|   |-- uploads/           Public photo storage plus private community-message and story media
 |   `-- data/              Embedded development MongoDB (gitignored)
 |-- .env.example
 `-- README.md
@@ -234,6 +247,16 @@ Every community route and Socket.IO room re-checks active membership on the serv
 
 Community chat is deliberately not a global feed. Messages are stored per community, emitted only to that community's Socket.IO room, and read state is tracked per member. Text and image messages support load-older history. Chat photos are stored outside the public upload tree in `server/uploads/private/community-messages/`; the browser loads them through `GET /api/communities/:communityId/messages/:messageId/image?token=...`, which verifies the bearer token and active membership before streaming the file. The static `/uploads/private` path always returns 404.
 
+### Stories
+
+A story is created only with a non-empty audience: matches, one or more communities, specific viewers, or a combination. The server resolves that audience into an access rule rather than trusting a client list. A specific viewer must be an active member matched with the owner or sharing an active community, and both owner and viewer must be active members of any selected community. Blocked pairs are excluded in both directions.
+
+Reads are checked against the current relationship, not the audience captured at creation time. Unmatching, blocking, leaving a community or losing active membership therefore revokes access immediately. A non-owner receives `404` for a story they may not see, so the API does not confirm that a private story exists.
+
+Stories expire 24 hours after creation. Queries filter on `expiresAt > now`, and a cleanup loop runs at boot and every 10 minutes to delete expired `Story`, `StoryView`, `StoryReaction` and `StoryReply` rows together with their media file. Owners can delete a story before expiry. Views, reactions and private replies are stored separately; the owner's insights panel reads them, and the tray marks a story seen only after it is actually viewed.
+
+Story media is written to `server/uploads/private/stories/`. Images pass through Sharp; videos are limited to 30 MB and checked by MIME type and file signature. The browser loads media through `GET /api/stories/:storyId/media?token=...`, which authenticates the token and re-runs the audience check before streaming. Static `/uploads/private` requests return `404`.
+
 ### Premium plans
 
 `GET /api/subscriptions/plans` describes Free, Gold, and Premium. Gold and Premium interest is recorded as a pending Subscription with `provider: none`; there is no checkout, no fake charge, and no premium-only access to safety tools. The architecture is ready for a Paystack webhook to activate a subscription once real payments are enabled.
@@ -254,6 +277,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 | Matches | `GET /matches`, `DELETE /matches/:id` |
 | Conversations | `GET /conversations`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`, `PATCH /conversations/:id/read` |
 | Communities | `GET/POST /communities`, `GET/PATCH /communities/:id`, `POST /communities/:id/join`, `POST /communities/:id/leave`, `GET /communities/:id/members`, `PATCH/DELETE /communities/:id/members/:userId`, `GET /communities/:id/requests`, `PATCH /communities/:id/requests/:requestId`, `GET/POST /communities/:id/invitations`, `POST /communities/invitations/:id/respond`, `GET/POST /communities/:id/messages`, `POST /communities/:id/messages/image`, `DELETE /communities/:id/messages/:messageId`, `GET /communities/:id/messages/:messageId/image` |
+| Stories | `GET /stories/meta`, `GET /stories/tray`, `GET /stories/audience-options`, `POST /stories`, `GET/DELETE /stories/:id`, `POST /stories/:id/view`, `POST /stories/:id/reactions`, `POST /stories/:id/replies`, `GET /stories/:id/insights`, `GET /stories/:id/media` |
 | Notifications | `GET /notifications`, `PATCH /notifications/read`, `PATCH /notifications/:id/read` |
 | Safety | `POST /reports`, `GET/POST/DELETE /blocks`, `DELETE /account` |
 | Subscriptions | `GET /subscriptions/plans`, `GET /subscriptions/me`, `POST /subscriptions/interest` |
@@ -281,6 +305,10 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - **CommunityJoinRequest** - community, user, optional note, pending/approved/rejected/cancelled state, and reviewer metadata.
 - **CommunityInvitation** - community, inviter, invitee, optional message, pending/accepted/declined/revoked/expired state, response time and 30-day expiry.
 - **CommunityMessage** - community, sender, text or private image metadata, hidden/moderation state, and timestamps.
+- **Story** - owner, private media metadata, caption, overlays, audience (matches, communities, users), view/reaction/reply counters, and creation/expiry times.
+- **StoryView** - one unique view per viewer and story, with the first view time.
+- **StoryReaction** - one emoji reaction per viewer and story, replaceable before expiry.
+- **StoryReply** - a private text reply from a viewer, visible only in the owner's insights.
 
 ---
 
@@ -295,7 +323,8 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - Uploads are type-checked, size-limited, and re-encoded through Sharp. Production can require manual approval before a photo appears.
 - Reports, blocks, suspensions, bans, deletion, and logout-all are implemented server-side, not just hidden in the UI.
 - Community access is enforced server-side, not by hiding UI. Discovery may show a private community's public metadata, but its member list, requests, invitations, messages and media return `403` without active membership. Leaving or being removed revokes access immediately.
-- Community chat photos are never served from the public upload tree. They are delivered by an authenticated, membership-checked API route, and `/uploads/private` is explicitly blocked with a `404`.
+- Community chat photos and story media are never served from the public upload tree. They are delivered by authenticated, permission-checked API routes, and `/uploads/private` is explicitly blocked with a `404`.
+- Story access is enforced on every read and media request, not just in the UI. Specific viewers must remain matched or share a community; community audiences require active membership on both sides; blocked pairs are excluded. Unauthorized requests return `404`.
 - The community owner cannot be demoted or removed through member management. Only the owner can appoint administrators/moderators or transfer ownership, and banned members cannot rejoin.
 - Uploaded files are served from the API origin with `nosniff` and an explicit cross-origin resource policy.
 
@@ -305,7 +334,7 @@ The development setup stores images on the local disk under `server/uploads` and
 
 1. Put uploads on a persistent volume or, preferably, private object storage (S3, Cloudflare R2, Backblaze B2) behind signed URLs or a CDN.
 2. Keep originals private and serve only the processed WebP derivatives needed by the UI.
-3. Keep community chat images in a private bucket and continue delivering them through an authenticated membership check (or short-lived signed URLs). Never place them on a public CDN path.
+3. Keep community chat images and story media in a private bucket and continue delivering them through an authenticated membership or audience check (or short-lived signed URLs). Never place them on a public CDN path.
 4. Retain the moderation queue. Auto-approval is a development convenience and is off by default in production.
 5. Back up the storage bucket or volume separately from MongoDB. Rejected photos are deleted by the server.
 
@@ -328,8 +357,9 @@ The development setup stores images on the local disk under `server/uploads` and
 
 - **Payments are not live.** Gold and Premium collect launch-list interest as pending subscriptions. This is intentional so the product never fakes a successful payment.
 - **SMS is mocked in development.** Real delivery requires provider credentials and production mode.
-- **There is no public social feed.** Communities expose discovery metadata only; chats, members, invitations, requests and media stay inside the community. This is intentional.
-- **Photos use local disk storage.** A multi-instance production deployment should move to object storage.
+- **There is no public social feed.** Communities expose discovery metadata only; chats, members, invitations, requests and media stay inside the community. Stories are always audience-scoped and never appear in a global feed. This is intentional.
+- **Story video is not transcoded.** Uploads must already be in a browser-playable MP4, WebM, MOV or M4V container, and duration is checked on the client with an optional server-side `durationMs` value. A production deployment handling arbitrary devices should add a transcoding worker.
+- **Photos and story media use local disk storage.** A multi-instance production deployment should move to object storage.
 - **Socket.IO uses the default in-memory adapter.** Horizontal scaling needs a shared adapter.
 - **There is no email or social login.** The product is deliberately phone-first for the Nigerian market.
 
@@ -345,5 +375,7 @@ curl http://localhost:5000/api/health
 The health response should report `status: ok`, a connected database, a clearly labeled SMS mode, and `payments.enabled: false`.
 
 For a quick Communities check, sign in as Kemi and open `/communities`. The seeded state should show six circles, three joined communities and two invitations. The Supper Club owner view should expose the private chat, member directory and management console with two pending join requests. Opening **Faith & Purpose Circle** as a non-member should show the request-to-join gate without member content. Community chat images should load only for active members, and a direct request to `/uploads/private/...` should return `404`.
+
+For a quick Stories check, sign in as Kemi and open `/stories`. Create an image or record a short video, add a caption and overlay, choose **All my matches**, and share. The viewer should show the progress bar, owner insights, reactions and the delete action. A story shared only with a specific viewer should be absent from everyone else's tray, and its media URL should return `404` for an unauthorized account. A direct request to `/uploads/private/stories/...` should also return `404`.
 
 Demo data is intentionally realistic but fictional. The people, conversations, and reports exist only to exercise the product locally.

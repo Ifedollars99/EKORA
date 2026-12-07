@@ -8,7 +8,14 @@ import { randomFileName } from '../utils/tokens.js';
 const IMAGE_QUALITY = 82;
 
 export async function ensureUploadDirs() {
-  const folders = ['photos', 'messages', 'seed', 'communities', 'private/community-messages'];
+  const folders = [
+    'photos',
+    'messages',
+    'seed',
+    'communities',
+    'private/community-messages',
+    'private/stories',
+  ];
   await fs.mkdir(config.uploadDir, { recursive: true });
   await Promise.all(folders.map((folder) => fs.mkdir(path.join(config.uploadDir, folder), { recursive: true })));
 }

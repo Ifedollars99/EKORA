@@ -15,6 +15,10 @@ import Notification from '../models/Notification.js';
 import OtpVerification from '../models/OtpVerification.js';
 import Profile from '../models/Profile.js';
 import Report from '../models/Report.js';
+import Story from '../models/Story.js';
+import StoryReaction from '../models/StoryReaction.js';
+import StoryReply from '../models/StoryReply.js';
+import StoryView from '../models/StoryView.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 import { calculateProfileCompletion } from '../utils/profileCompletion.js';
@@ -402,6 +406,10 @@ export async function runSeed({ force = false, silent = false } = {}) {
       OtpVerification.deleteMany({}),
       Profile.deleteMany({}),
       Report.deleteMany({}),
+      Story.deleteMany({}),
+      StoryReaction.deleteMany({}),
+      StoryReply.deleteMany({}),
+      StoryView.deleteMany({}),
       Subscription.deleteMany({}),
       User.deleteMany({}),
     ]);
