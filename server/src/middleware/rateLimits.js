@@ -67,3 +67,11 @@ export const uploadLimiter = rateLimit({
   limit: 60,
   keyGenerator: (req) => String(req.user?._id || req.ip),
 });
+
+export const streakLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => String(req.user?._id || req.ip),
+  message: 'You are interacting with streaks very quickly. Please try again later.',
+});

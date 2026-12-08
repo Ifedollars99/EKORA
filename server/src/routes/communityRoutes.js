@@ -1,11 +1,15 @@
 import express from 'express';
 import {
+  appreciateCommunityMember,
+  checkInCommunityStreak,
+  completeCommunityChallenge,
   createCommunity,
   decideJoinRequest,
   deleteMessage,
   getCommunity,
   getCommunityMeta,
   getCommunityStats,
+  getCommunityStreak,
   getJoinRequests,
   getMembers,
   getMessageImage,
@@ -26,12 +30,17 @@ import {
   sendMessage,
   transferOwnership,
   updateCommunity,
+  updateCommunityStreak,
   updateMember,
   uploadCommunityAvatar,
   uploadCommunityCover,
 } from '../controllers/communityController.js';
 import { authenticate, authenticateMedia, requireOnboarding } from '../middleware/auth.js';
-import { messageLimiter, uploadLimiter } from '../middleware/rateLimits.js';
+import {
+  messageLimiter,
+  streakLimiter,
+  uploadLimiter,
+} from '../middleware/rateLimits.js';
 import { uploadCommunityImage } from '../middleware/upload.js';
 
 const router = express.Router();
@@ -59,6 +68,12 @@ router.post('/:communityId/cover', uploadLimiter, uploadCommunityImage, uploadCo
 router.post('/:communityId/join', joinCommunity);
 router.post('/:communityId/leave', leaveCommunity);
 router.get('/:communityId/stats', getCommunityStats);
+
+router.get('/:communityId/streak', getCommunityStreak);
+router.patch('/:communityId/streak', updateCommunityStreak);
+router.post('/:communityId/streak/check-in', streakLimiter, checkInCommunityStreak);
+router.post('/:communityId/streak/challenge', streakLimiter, completeCommunityChallenge);
+router.post('/:communityId/streak/appreciation', streakLimiter, appreciateCommunityMember);
 
 router.get('/:communityId/members', getMembers);
 router.patch('/:communityId/members/:userId', updateMember);

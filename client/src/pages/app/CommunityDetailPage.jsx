@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   Crown,
+  Flame,
   Info,
   Lock,
   MapPin,
@@ -36,6 +37,9 @@ import CommunityChat from '../../components/communities/CommunityChat';
 import CommunityInviteDialog from '../../components/communities/CommunityInviteDialog';
 import CommunityMemberModal from '../../components/communities/CommunityMemberModal';
 import CommunityCard from '../../components/communities/CommunityCard';
+import CommunityStreakPanel, {
+  CommunityStreakMini,
+} from '../../components/communities/CommunityStreakPanel';
 import {
   CommunityAvatar,
   RoleBadge,
@@ -44,6 +48,7 @@ import {
 import { communitiesApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAppData } from '../../context/AppDataContext';
+import { useSocket } from '../../context/SocketContext';
 import {
   COMMUNITY_ROLES,
   communityCategoryLabel,
@@ -104,10 +109,13 @@ export default function CommunityDetailPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { refreshCounts } = useAppData();
+  const { socket } = useSocket();
 
   const [community, setCommunity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [streakLoading, setStreakLoading] = useState(false);
+  const streakRefreshTimer = useRef(null);
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinNote, setJoinNote] = useState('');
   const [joining, setJoining] = useState(false);
@@ -123,7 +131,7 @@ export default function CommunityDetailPage() {
   const [selectedMember, setSelectedMember] = useState(null);
 
   const rawTab = searchParams.get('tab');
-  const tab = ['chat', 'members', 'about'].includes(rawTab) ? rawTab : 'chat';
+  const tab = ['chat', 'members', 'streak', 'about'].includes(rawTab) ? rawTab : 'chat';
   const isMember = Boolean(community?.isMember);
 
   const changeTab = useCallback(
@@ -161,6 +169,52 @@ export default function CommunityDetailPage() {
     setLoadError('');
     loadCommunity();
   }, [loadCommunity]);
+
+  const loadStreak = useCallback(
+    async (options = {}) => {
+      const silent = options === true || options?.silent;
+      if (!silent) setStreakLoading(true);
+      try {
+        const streak = await communitiesApi.streak(communityId);
+        setCommunity((current) => (current ? { ...current, streak } : current));
+        return streak;
+      } catch (error) {
+        if (!silent) toast.error(apiErrorMessage(error));
+        return null;
+      } finally {
+        if (!silent) setStreakLoading(false);
+      }
+    },
+    [communityId]
+  );
+
+  useEffect(() => {
+    if (!community?.id || !community.isMember || tab !== 'streak') return;
+    loadStreak({ silent: true });
+  }, [community?.id, community?.isMember, tab, loadStreak]);
+
+  useEffect(() => {
+    if (!socket || !community?.id || !community.isMember) return undefined;
+    const onStreakUpdate = (payload) => {
+      if (String(payload?.communityId) !== String(community.id)) return;
+      // Several members may qualify around the same moment. Coalesce their
+      // socket events into one private summary request instead of a request
+      // per participant.
+      if (streakRefreshTimer.current) return;
+      streakRefreshTimer.current = window.setTimeout(() => {
+        streakRefreshTimer.current = null;
+        loadStreak({ silent: true });
+      }, 1200);
+    };
+    socket.on('community:streak:updated', onStreakUpdate);
+    return () => {
+      socket.off('community:streak:updated', onStreakUpdate);
+      if (streakRefreshTimer.current) {
+        window.clearTimeout(streakRefreshTimer.current);
+        streakRefreshTimer.current = null;
+      }
+    };
+  }, [socket, community?.id, community?.isMember, loadStreak]);
 
   useEffect(() => {
     const onMembership = () => loadCommunity({ silent: true });
@@ -460,7 +514,7 @@ export default function CommunityDetailPage() {
           </div>
 
           <div className="mt-5 flex flex-col gap-4 border-t border-ink/[0.06] pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-6">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-6">
               <HeroStat icon={UsersRound} label="Members" value={community.memberCount} />
               <HeroStat icon={MessageCircle} label="Messages" value={community.messageCount} />
               <HeroStat
@@ -468,6 +522,13 @@ export default function CommunityDetailPage() {
                 label="Since"
                 value={formatDate(community.createdAt, 'MMM yyyy')}
               />
+              {isMember && community.streak ? (
+                <HeroStat
+                  icon={Flame}
+                  label="Day streak"
+                  value={community.streak.current || 0}
+                />
+              ) : null}
             </div>
             {isMember ? (
               <div className="hidden flex-wrap items-center gap-2 sm:flex">
@@ -662,6 +723,12 @@ export default function CommunityDetailPage() {
               tabs={[
                 { value: 'chat', label: 'Chat', icon: MessageCircle },
                 { value: 'members', label: 'Members', icon: UsersRound, count: community.memberCount },
+                {
+                  value: 'streak',
+                  label: 'Streak',
+                  icon: Flame,
+                  count: community.streak?.current || undefined,
+                },
                 { value: 'about', label: 'About & rules', icon: Info },
               ]}
               value={tab}
@@ -680,6 +747,11 @@ export default function CommunityDetailPage() {
                 onMembershipLost={handleMembershipLost}
               />
               <aside className="space-y-4">
+                <CommunityStreakMini
+                  streak={community.streak}
+                  loading={streakLoading}
+                  onOpen={() => changeTab('streak')}
+                />
                 <section className="rounded-3xl border border-ink/[0.06] bg-white p-5 shadow-card">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-lg font-semibold text-ink">The room</h2>
@@ -756,6 +828,69 @@ export default function CommunityDetailPage() {
                       onClick={() => navigate(`/communities/${community.id}/manage`)}
                     >
                       Go to management
+                    </Button>
+                  ) : null}
+                </section>
+              </aside>
+            </div>
+          ) : null}
+
+          {tab === 'streak' ? (
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+              <CommunityStreakPanel
+                community={community}
+                streak={community.streak}
+                loading={streakLoading}
+                onStreakChange={(streak) =>
+                  setCommunity((current) => (current ? { ...current, streak } : current))
+                }
+                onOpenChat={() => changeTab('chat')}
+              />
+              <aside className="space-y-4 self-start xl:sticky xl:top-24">
+                <section className="rounded-3xl border border-gold-500/20 bg-gradient-to-br from-gold-50 via-white to-white p-5">
+                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-gold-800/60">
+                    <Flame size={12} className="text-orange-500" /> How the flame works
+                  </p>
+                  <ul className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-ink/55">
+                    <li className="flex gap-2">
+                      <Check size={12} className="mt-0.5 shrink-0 text-emerald-600" />
+                      Only unique active members count. One member can add at most one day, no matter how many
+                      messages or check-ins they send.
+                    </li>
+                    <li className="flex gap-2">
+                      <Check size={12} className="mt-0.5 shrink-0 text-emerald-600" />
+                      A day is kept when enough members take part before midnight, on the community’s Lagos
+                      calendar.
+                    </li>
+                    <li className="flex gap-2">
+                      <Check size={12} className="mt-0.5 shrink-0 text-emerald-600" />
+                      All counting happens on the server. This page only shows what the community has already
+                      earned.
+                    </li>
+                    <li className="flex gap-2">
+                      <Check size={12} className="mt-0.5 shrink-0 text-emerald-600" />
+                      Participation stays inside this community. Nothing is posted to a public feed.
+                    </li>
+                  </ul>
+                </section>
+
+                <section className="rounded-3xl border border-ink/[0.06] bg-white p-5">
+                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-ink/35">
+                    <Lock size={11} className="text-gold-600" /> Private by design
+                  </p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-ink/50">
+                    The leaderboard is visible only to active members of {community.name}. If you leave, your
+                    access to this page ends with your membership.
+                  </p>
+                  {canManage ? (
+                    <Button
+                      variant="dark"
+                      size="sm"
+                      className="mt-3 w-full"
+                      icon={ShieldCheck}
+                      onClick={() => navigate(`/communities/${community.id}/manage?tab=settings`)}
+                    >
+                      Manage streak settings
                     </Button>
                   ) : null}
                 </section>

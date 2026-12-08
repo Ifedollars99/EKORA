@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   Crown,
+  Flame,
   ImagePlus,
   Info,
   LayoutDashboard,
@@ -56,6 +57,8 @@ import { useAppData } from '../../context/AppDataContext';
 import {
   COMMUNITY_CATEGORIES,
   COMMUNITY_ROLES,
+  COMMUNITY_STREAK_ACTIVITY_TYPES,
+  COMMUNITY_STREAK_THRESHOLD_TYPES,
   COMMUNITY_VISIBILITIES,
   NIGERIAN_STATES,
   STATE_NAMES,
@@ -350,6 +353,14 @@ export default function ManageCommunityPage() {
   });
   const [settingsErrors, setSettingsErrors] = useState({});
   const [savingSettings, setSavingSettings] = useState(false);
+  const [streakForm, setStreakForm] = useState({
+    enabled: true,
+    activityKinds: ['check_in', 'discussion', 'photo_challenge'],
+    thresholdType: 'percent',
+    thresholdValue: 50,
+    notifyDaily: true,
+  });
+  const [streakSaving, setStreakSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const avatarRef = useRef(null);
@@ -425,6 +436,21 @@ export default function ManageCommunityPage() {
       });
     }
   }, [community?.id, community?.updatedAt, canManageSettings, searchParams]);
+
+  useEffect(() => {
+    if (!community?.streak?.config) return;
+    const config = community.streak.config;
+    setStreakForm({
+      enabled: config.enabled !== false,
+      activityKinds:
+        Array.isArray(config.activityKinds) && config.activityKinds.length
+          ? [...config.activityKinds]
+          : ['check_in', 'discussion', 'photo_challenge'],
+      thresholdType: config.thresholdType === 'count' ? 'count' : 'percent',
+      thresholdValue: Number(config.thresholdValue) || 50,
+      notifyDaily: config.notifyDaily !== false,
+    });
+  }, [community?.id, community?.streak?.config]);
 
   useEffect(() => {
     if (!community?.id || !canApproveRequests) return undefined;
@@ -719,7 +745,10 @@ export default function ManageCommunityPage() {
           chatEnabled: settingsForm.chatEnabled,
         },
       });
-      setCommunity(data.community);
+      setCommunity((current) => ({
+        ...data.community,
+        streak: data.community.streak ?? current?.streak ?? null,
+      }));
       setSettingsErrors({});
       toast.success('Community settings saved.');
       refreshCounts();
@@ -727,6 +756,50 @@ export default function ManageCommunityPage() {
       toast.error(apiErrorMessage(error));
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const toggleStreakActivity = (value) => {
+    setStreakForm((current) => ({
+      ...current,
+      activityKinds: current.activityKinds.includes(value)
+        ? current.activityKinds.filter((item) => item !== value)
+        : [...current.activityKinds, value],
+    }));
+  };
+
+  const saveStreakSettings = async () => {
+    if (streakSaving) return;
+    if (streakForm.enabled && !streakForm.activityKinds.length) {
+      toast.error('Choose at least one activity that counts toward the streak.');
+      return;
+    }
+    const thresholdValue = Number(streakForm.thresholdValue);
+    if (!Number.isFinite(thresholdValue) || thresholdValue < 1) {
+      toast.error('Choose a threshold of at least 1.');
+      return;
+    }
+    if (streakForm.thresholdType === 'percent' && thresholdValue > 100) {
+      toast.error('A percentage threshold cannot be above 100.');
+      return;
+    }
+    setStreakSaving(true);
+    try {
+      const streak = await communitiesApi.updateStreak(community.id, {
+        enabled: streakForm.enabled,
+        activityKinds: streakForm.activityKinds,
+        thresholdType: streakForm.thresholdType,
+        thresholdValue: Math.round(thresholdValue),
+        notifyDaily: streakForm.notifyDaily,
+      });
+      setCommunity((current) =>
+        current ? { ...current, streak: { ...(current.streak || {}), ...streak } } : current
+      );
+      toast.success('Community streak settings saved.');
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setStreakSaving(false);
     }
   };
 
@@ -749,7 +822,10 @@ export default function ManageCommunityPage() {
         kind === 'avatar'
           ? await communitiesApi.uploadAvatar(community.id, formData)
           : await communitiesApi.uploadCover(community.id, formData);
-      setCommunity(data.community);
+      setCommunity((current) => ({
+        ...data.community,
+        streak: data.community.streak ?? current?.streak ?? null,
+      }));
       toast.success(kind === 'avatar' ? 'Community photo updated.' : 'Cover image updated.');
     } catch (error) {
       toast.error(apiErrorMessage(error));
@@ -787,6 +863,16 @@ export default function ManageCommunityPage() {
   const cover = community.cover?.url ? assetUrl(community.cover.url) : '';
   const categoryLabel = communityCategoryLabel(community.category);
   const cities = NIGERIAN_STATES[settingsForm.state] || [];
+  const streakMembers = community.memberCount || 0;
+  const streakThreshold = Number(streakForm.thresholdValue) || 0;
+  const requiredPreview = streakMembers
+    ? streakForm.thresholdType === 'percent'
+      ? Math.min(
+          streakMembers,
+          Math.max(1, Math.ceil((streakMembers * Math.min(100, streakThreshold)) / 100))
+        )
+      : Math.min(streakMembers, Math.max(1, Math.round(streakThreshold)))
+    : 0;
   const roleOptions =
     community.role === 'owner'
       ? ['admin', 'moderator', 'member']
@@ -1502,6 +1588,164 @@ export default function ManageCommunityPage() {
                   label="Community chat is open"
                   description="Turn this off to pause posting during a difficult moment. Members can still read earlier messages, and staff can still moderate."
                 />
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-ink/[0.06] bg-white p-5 shadow-card sm:p-6">
+              <div className="flex items-start gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-orange-50 text-orange-600">
+                  <Flame size={18} />
+                </span>
+                <div>
+                  <p className="eyebrow">A reason to show up</p>
+                  <h2 className="mt-0.5 font-display text-2xl font-semibold text-ink">Daily community streak</h2>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ink/45">
+                    The flame grows one day at a time when enough unique members take part. All counting happens
+                    on the server and stays inside this community.
+                  </p>
+                </div>
+              </div>
+
+              {community.streak ? (
+                <div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-mist/60 p-3 text-center">
+                  <div>
+                    <p className="font-display text-xl font-semibold leading-none text-ink">
+                      {community.streak.current || 0}
+                    </p>
+                    <p className="mt-1 text-[9px] font-bold uppercase tracking-wide text-ink/35">Current</p>
+                  </div>
+                  <div>
+                    <p className="font-display text-xl font-semibold leading-none text-ink">
+                      {community.streak.longest || 0}
+                    </p>
+                    <p className="mt-1 text-[9px] font-bold uppercase tracking-wide text-ink/35">Longest</p>
+                  </div>
+                  <div>
+                    <p className="font-display text-xl font-semibold leading-none text-ink">
+                      {community.streak.participantsToday || 0}/{community.streak.requiredMembers || 0}
+                    </p>
+                    <p className="mt-1 text-[9px] font-bold uppercase tracking-wide text-ink/35">Today</p>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="mt-5 space-y-5">
+                <Toggle
+                  checked={streakForm.enabled}
+                  onChange={(value) => setStreakForm((current) => ({ ...current, enabled: value }))}
+                  label="Daily streak is active"
+                  description="Turn this off to pause counting without erasing the longest streak. Members keep their history for when it returns."
+                />
+
+                <div>
+                  <p className="label">Activities that count</p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-ink/40">
+                    A member only needs one qualifying activity each day. Repeated messages, photos or taps never
+                    add a second day.
+                  </p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {COMMUNITY_STREAK_ACTIVITY_TYPES.map((type) => {
+                      const checked = streakForm.activityKinds.includes(type.value);
+                      return (
+                        <button
+                          key={type.value}
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() => toggleStreakActivity(type.value)}
+                          className={cn(
+                            'flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition',
+                            checked
+                              ? 'border-gold-400 bg-gold-50/60'
+                              : 'border-ink/[0.07] bg-white hover:border-gold-300/60'
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border',
+                              checked
+                                ? 'border-gold-600 bg-gold-500 text-ink'
+                                : 'border-ink/20 text-transparent'
+                            )}
+                          >
+                            <Check size={11} />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-[11px] font-bold text-ink">{type.label}</span>
+                            <span className="mt-0.5 block text-[10px] leading-relaxed text-ink/40">
+                              {type.description}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+                  <Field label="How the threshold is measured" htmlFor="streak-threshold-type">
+                    <Select
+                      id="streak-threshold-type"
+                      value={streakForm.thresholdType}
+                      onChange={(event) =>
+                        setStreakForm((current) => ({
+                          ...current,
+                          thresholdType: event.target.value,
+                          thresholdValue:
+                            event.target.value === 'percent'
+                              ? Math.min(100, Number(current.thresholdValue) || 50)
+                              : current.thresholdValue,
+                        }))
+                      }
+                    >
+                      {COMMUNITY_STREAK_THRESHOLD_TYPES.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field
+                    label={streakForm.thresholdType === 'percent' ? 'Percent needed' : 'Members needed'}
+                    htmlFor="streak-threshold-value"
+                  >
+                    <Input
+                      id="streak-threshold-value"
+                      type="number"
+                      min={1}
+                      max={streakForm.thresholdType === 'percent' ? 100 : streakMembers || undefined}
+                      value={streakForm.thresholdValue}
+                      onChange={(event) =>
+                        setStreakForm((current) => ({
+                          ...current,
+                          thresholdValue: event.target.value,
+                        }))
+                      }
+                    />
+                  </Field>
+                </div>
+                <p className="rounded-2xl bg-mist/60 px-4 py-3 text-[10px] leading-relaxed text-ink/45">
+                  With {pluralize(streakMembers, 'active member')} today, this means at least{' '}
+                  <strong className="text-ink">{requiredPreview}</strong> unique{' '}
+                  {requiredPreview === 1 ? 'person needs' : 'people need'} to take part before midnight in Lagos.
+                </p>
+
+                <Toggle
+                  checked={streakForm.notifyDaily}
+                  onChange={(value) => setStreakForm((current) => ({ ...current, notifyDaily: value }))}
+                  label="Send a daily reminder"
+                  description="At most one nudge per day, sent after the Lagos day is underway. Members also see progress on the community page."
+                />
+
+                <div className="flex justify-end">
+                  <Button
+                    variant="gold"
+                    icon={Flame}
+                    loading={streakSaving}
+                    onClick={saveStreakSettings}
+                  >
+                    Save streak settings
+                  </Button>
+                </div>
               </div>
             </section>
 

@@ -4,6 +4,7 @@ import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import config from './config/env.js';
 import { ensureUploadDirs } from './services/imageService.js';
+import { startCommunityStreakScheduler } from './services/communityStreakService.js';
 import { startStreakScheduler } from './services/streakService.js';
 import { startStoryCleanup } from './services/storyService.js';
 import { createSocketServer } from './sockets/index.js';
@@ -29,6 +30,7 @@ async function start() {
   io = createSocketServer(httpServer);
   startStoryCleanup();
   startStreakScheduler();
+  startCommunityStreakScheduler();
 
   httpServer.listen(config.port, () => {
     console.log(`\n  MMK Matchmaking API`);

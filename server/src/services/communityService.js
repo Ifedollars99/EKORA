@@ -138,6 +138,7 @@ export function communitySummary(community, options = {}) {
           at: document.lastMessage.at,
         }
       : null,
+    streak: options.streak || null,
     isMember: permissions.isMember,
     role: permissions.role,
     permissions,

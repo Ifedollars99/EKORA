@@ -103,6 +103,16 @@ export const communitiesApi = {
     api.post(`/communities/${communityId}/join`, { message }).then((res) => res.data.data),
   leave: (communityId) => api.post(`/communities/${communityId}/leave`).then((res) => res.data),
   stats: (communityId) => api.get(`/communities/${communityId}/stats`).then((res) => res.data.data),
+  streak: (communityId) =>
+    api.get(`/communities/${communityId}/streak`).then((res) => res.data.data.streak),
+  updateStreak: (communityId, payload) =>
+    api.patch(`/communities/${communityId}/streak`, payload).then((res) => res.data.data.streak),
+  checkIn: (communityId) =>
+    api.post(`/communities/${communityId}/streak/check-in`).then((res) => res.data.data),
+  completeChallenge: (communityId) =>
+    api.post(`/communities/${communityId}/streak/challenge`).then((res) => res.data.data),
+  appreciate: (communityId, payload) =>
+    api.post(`/communities/${communityId}/streak/appreciation`, payload).then((res) => res.data.data),
   members: (communityId, params) =>
     api.get(`/communities/${communityId}/members`, { params }).then((res) => res.data.data),
   updateMember: (communityId, userId, payload) =>

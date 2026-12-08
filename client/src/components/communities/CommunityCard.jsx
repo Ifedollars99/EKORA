@@ -1,4 +1,4 @@
-import { ArrowUpRight, CheckCircle2, MapPin, MessageCircle, UsersRound } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Flame, MapPin, MessageCircle, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { RoleBadge, VisibilityBadge, CommunityAvatar, UnreadPill } from './CommunityBadges';
 import { communityCategoryLabel } from '../../constants';
@@ -43,11 +43,33 @@ export default function CommunityCard({ community, action, className }) {
             </div>
             {community.unreadCount ? <UnreadPill count={community.unreadCount} /> : null}
           </div>
-          {community.featured ? (
-            <div className="absolute inset-x-4 bottom-3 flex justify-end">
-              <span className="rounded-full bg-gold-500 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-ink">
-                Featured
-              </span>
+          {(community.streak?.current && community.streak.enabled !== false) || community.featured ? (
+            <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
+              {community.streak?.current && community.streak.enabled !== false ? (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide backdrop-blur',
+                    community.streak.status === 'at_risk'
+                      ? 'bg-amber-400/90 text-ink'
+                      : 'bg-ink/60 text-white'
+                  )}
+                >
+                  <Flame
+                    size={11}
+                    className={
+                      community.streak.status === 'at_risk' ? 'text-ink' : 'text-gold-300'
+                    }
+                  />
+                  {community.streak.current} day{community.streak.current === 1 ? '' : 's'}
+                </span>
+              ) : (
+                <span />
+              )}
+              {community.featured ? (
+                <span className="rounded-full bg-gold-500 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-ink">
+                  Featured
+                </span>
+              ) : null}
             </div>
           ) : null}
         </div>

@@ -167,6 +167,42 @@ export const COMMUNITY_VISIBILITIES = [
   },
 ];
 
+export const COMMUNITY_STREAK_ACTIVITY_TYPES = [
+  {
+    value: 'check_in',
+    label: 'Daily check-in',
+    description: 'Members tap in once a day to say they are present.',
+  },
+  {
+    value: 'discussion',
+    label: 'Discussion activity',
+    description: 'A text message in the community chat counts for the sender.',
+  },
+  {
+    value: 'photo_challenge',
+    label: 'Group photo challenge',
+    description: 'A photo shared in the community chat completes the daily photo prompt.',
+  },
+  {
+    value: 'group_challenge',
+    label: 'Group challenge',
+    description: 'Members mark the daily group challenge as complete from the streak panel.',
+  },
+  {
+    value: 'appreciation',
+    label: 'Appreciation',
+    description: 'Members send one appreciation to another member each day.',
+  },
+];
+export const COMMUNITY_STREAK_ACTIVITY_VALUES = COMMUNITY_STREAK_ACTIVITY_TYPES.map(
+  (item) => item.value
+);
+export const COMMUNITY_STREAK_THRESHOLD_TYPES = [
+  { value: 'percent', label: 'Percentage of active members' },
+  { value: 'count', label: 'Minimum number of members' },
+];
+export const COMMUNITY_STREAK_MILESTONES = Object.freeze([3, 7, 14, 30, 60, 100, 180, 365]);
+
 export const MEMBERSHIP_PLANS = {
   free: {
     key: 'free',

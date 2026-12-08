@@ -7,6 +7,8 @@ import CommunityInvitation from '../models/CommunityInvitation.js';
 import CommunityJoinRequest from '../models/CommunityJoinRequest.js';
 import CommunityMember from '../models/CommunityMember.js';
 import CommunityMessage from '../models/CommunityMessage.js';
+import CommunityStreak from '../models/CommunityStreak.js';
+import CommunityStreakActivity from '../models/CommunityStreakActivity.js';
 import Conversation from '../models/Conversation.js';
 import Like from '../models/Like.js';
 import Match from '../models/Match.js';
@@ -481,6 +483,101 @@ async function seedCommunities(accounts) {
   return { communities, invitations: seededInvitations };
 }
 
+const SEED_COMMUNITY_STREAKS = [
+  {
+    key: 'supper-club',
+    current: 5,
+    longest: 9,
+    lastCompletedOffset: 0,
+    days: [
+      { offset: -4, participants: ['kemi', 'amara', 'emeka', 'tunde', 'simi'] },
+      { offset: -3, participants: ['kemi', 'amara', 'emeka', 'tunde', 'simi', 'yetunde'] },
+      { offset: -2, participants: ['kemi', 'amara', 'tunde', 'yetunde', 'omolara'] },
+      { offset: -1, participants: ['kemi', 'emeka', 'tunde', 'simi', 'chinedu'] },
+      { offset: 0, participants: ['kemi', 'amara', 'emeka', 'tunde', 'yetunde'] },
+    ],
+  },
+  {
+    key: 'tech-builders',
+    current: 3,
+    longest: 6,
+    lastCompletedOffset: -1,
+    days: [
+      { offset: -3, participants: ['emeka', 'seyi', 'tunde', 'sodiq'] },
+      { offset: -2, participants: ['emeka', 'seyi', 'tunde', 'zainab'] },
+      { offset: -1, participants: ['emeka', 'seyi', 'tunde', 'sodiq', 'kemi'] },
+      { offset: 0, participants: ['kemi', 'emeka'] },
+    ],
+  },
+];
+
+async function seedCommunityStreaks(accounts, communities) {
+  const today = lagosDayKey();
+  for (const definition of SEED_COMMUNITY_STREAKS) {
+    const community = communities[definition.key];
+    if (!community) continue;
+    const memberships = await CommunityMember.find({
+      community: community._id,
+      status: 'active',
+    })
+      .select('user')
+      .lean();
+    const activeIds = new Set(memberships.map((member) => String(member.user)));
+    const lastCompletedDay = shiftDayKey(today, definition.lastCompletedOffset);
+    const lastExtendedAt = lagosDayAtNoon(lastCompletedDay);
+
+    await CommunityStreak.create({
+      community: community._id,
+      enabled: true,
+      activityKinds: ['check_in', 'discussion', 'photo_challenge'],
+      thresholdType: 'percent',
+      thresholdValue: 50,
+      notifyDaily: true,
+      currentCount: definition.current,
+      longestCount: definition.longest,
+      currentStartDay: shiftDayKey(lastCompletedDay, -(definition.current - 1)),
+      lastCompletedDay,
+      lastExtendedAt,
+      milestonesThisRun: definition.current >= 3 ? [3] : [],
+      nudgeDay: lastCompletedDay,
+      createdAt: atDaysAgo(definition.days.length + 2),
+      updatedAt: lastExtendedAt,
+    });
+
+    for (const dayDefinition of definition.days) {
+      const day = shiftDayKey(today, dayDefinition.offset);
+      const at =
+        dayDefinition.offset === 0 ? new Date(Date.now() - 45 * 60 * 1000) : lagosDayAtNoon(day);
+      const todayKinds =
+        dayDefinition.offset === 0
+          ? {
+              kemi: ['check_in', 'discussion'],
+              amara: ['photo_challenge'],
+              tunde: ['photo_challenge'],
+            }
+          : {};
+      for (const key of dayDefinition.participants) {
+        const user = accounts[key]?.user;
+        if (!user || !activeIds.has(String(user._id))) continue;
+        const kinds = todayKinds[key] || ['discussion'];
+        await CommunityStreakActivity.updateOne(
+          { community: community._id, user: user._id, day },
+          {
+            $setOnInsert: {
+              kinds,
+              firstAt: at,
+              lastAt: at,
+              createdAt: at,
+              updatedAt: at,
+            },
+          },
+          { upsert: true, timestamps: false }
+        );
+      }
+    }
+  }
+}
+
 export async function runSeed({ force = false, silent = false } = {}) {
   const existing = await User.countDocuments({});
   if (existing > 0 && !force) {
@@ -499,6 +596,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
       CommunityJoinRequest.deleteMany({}),
       CommunityMember.deleteMany({}),
       CommunityMessage.deleteMany({}),
+      CommunityStreak.deleteMany({}),
+      CommunityStreakActivity.deleteMany({}),
       Conversation.deleteMany({}),
       Like.deleteMany({}),
       Match.deleteMany({}),
@@ -554,6 +653,7 @@ export async function runSeed({ force = false, silent = false } = {}) {
   }
 
   const seededCommunityData = await seedCommunities(accounts);
+  await seedCommunityStreaks(accounts, seededCommunityData.communities);
 
   for (const relationship of SEED_RELATIONSHIPS.likes) {
     const from = accounts[relationship[0]]?.user;
@@ -697,6 +797,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
     communities: await Community.countDocuments({ status: 'active' }),
     communityMembers: await CommunityMember.countDocuments({ status: 'active' }),
     communityMessages: await CommunityMessage.countDocuments({ hidden: false }),
+    communityStreaks: await CommunityStreak.countDocuments({}),
+    communityStreakActivities: await CommunityStreakActivity.countDocuments({}),
     streaks: await Streak.countDocuments({}),
     streakActivities: await StreakActivity.countDocuments({}),
   };

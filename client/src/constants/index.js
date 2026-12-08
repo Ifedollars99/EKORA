@@ -235,6 +235,54 @@ export const COMMUNITY_VISIBILITIES = [
   },
 ];
 
+export const COMMUNITY_STREAK_ACTIVITY_TYPES = [
+  {
+    value: 'check_in',
+    label: 'Daily check-in',
+    description: 'Members tap in once a day.',
+  },
+  {
+    value: 'discussion',
+    label: 'Discussion activity',
+    description: 'A text message in the community chat.',
+  },
+  {
+    value: 'photo_challenge',
+    label: 'Group photo challenge',
+    description: 'A photo shared in the community chat.',
+  },
+  {
+    value: 'group_challenge',
+    label: 'Group challenge',
+    description: 'Members mark the daily challenge complete.',
+  },
+  {
+    value: 'appreciation',
+    label: 'Appreciation',
+    description: 'One thank-you sent to another member each day.',
+  },
+];
+
+export const COMMUNITY_STREAK_THRESHOLD_TYPES = [
+  { value: 'percent', label: 'Percentage of members' },
+  { value: 'count', label: 'Minimum member count' },
+];
+
+export const COMMUNITY_STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 180, 365];
+
+export const COMMUNITY_STREAK_STATUS_LABELS = {
+  active: 'Safe today',
+  at_risk: 'Needs participation',
+  pending: 'In progress',
+  expired: 'Start again',
+  paused: 'Paused',
+  none: 'Not started',
+};
+
+export function communityStreakActivityLabel(value, fallback = 'Activity') {
+  return COMMUNITY_STREAK_ACTIVITY_TYPES.find((type) => type.value === value)?.label || fallback;
+}
+
 export function communityCategoryLabel(value, fallback = 'Community') {
   return COMMUNITY_CATEGORIES.find((category) => category.value === value)?.label || fallback;
 }
@@ -323,6 +371,7 @@ export const NOTIFICATION_META = {
   verification: { label: 'Verification', icon: 'BadgeCheck', tone: 'success' },
   moderation: { label: 'Account notice', icon: 'ShieldAlert', tone: 'warning' },
   community: { label: 'Community', icon: 'UsersRound', tone: 'gold' },
+  streak: { label: 'Streak', icon: 'Flame', tone: 'gold' },
   system: { label: 'MMK', icon: 'Bell', tone: 'neutral' },
 };
 

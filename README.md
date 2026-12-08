@@ -35,6 +35,7 @@ Communities are private, interest-based rooms inside MMK. They are not a public 
 - **Membership flows** for instant public joins, private join requests with a note, member invitations, invitation acceptance or decline, and leaving a community. Banned members cannot rejoin.
 - **Role hierarchy** of owner, administrator, moderator and member. Owners appoint staff and can transfer ownership; administrators manage members and settings; moderators review join requests and moderate chat content.
 - **Private group chat** with real-time Socket.IO delivery, typing indicators, read state, load-older history, text messages, and member-only image messages. Staff can remove messages.
+- **Community daily streak** with a shared flame counter, configurable qualifying activities, a minimum unique-member threshold, current and longest counts, daily participation, a member leaderboard, milestones and private streak notifications. See [Community daily streaks](#community-daily-streaks).
 - **Member directory** with role filters, search, member profiles, online state and join dates. Administrators can change roles, mute members temporarily, remove or ban them; only the owner can transfer ownership.
 - **Management console** with community statistics, pending join requests, sent invitations, member controls, settings, access toggles and branding.
 - **Strict privacy boundary**: public discovery can show a private community's name, description, cover, category and member count, but messages, members, requests, invitations and media require active membership. There is no global feed and nothing is posted to a member's dating profile.
@@ -62,6 +63,18 @@ Every active one-to-one conversation has its own independent streak. Streaks are
 - **Milestones and notifications**: reaching 3, 7, 14, 30, 60, 100 or 365 days creates a notification for both people and a one-off celebration in the chat. A daytime nudge is sent to the person who has not checked in after their partner has, an evening warning goes out at 21:00 Lagos if the day is still incomplete, and both people are told if a streak expires. Warnings and nudges are deduplicated per day.
 - **Scheduled maintenance**: a boot-time and ten-minute maintenance loop expires broken streaks and sends the daily nudges and warnings. It is safe to run alongside normal messaging; streak failures are logged without blocking a message send.
 
+### Community daily streaks
+
+Every community has its own independent daily streak. It is a shared reason for the room to show up, not a global score: participation, counts and leaderboards stay inside the community and only active members can see them.
+
+- **Configurable activities**: owners and administrators choose which actions count from daily check-in, chat discussion, a shared photo, a group challenge and appreciation. The default set is check-in, discussion and the photo challenge. At least one activity must remain enabled while the streak is on.
+- **Minimum participation**: a day is kept only when a configured number of unique active members take part, either a percentage of active members or a fixed count. Banned and former members never count toward or against the threshold.
+- **One row per member per day**: the backend writes at most one `CommunityStreakActivity` row per community, member and Africa/Lagos day. A member can add more than one qualifying kind to that row, but repeated messages, taps or appreciation sends can never add a second participation day.
+- **All calculation is server-side**: the server decides the Lagos day, checks the current activity setting, counts unique active members, completes or expires the day, and emits `community:streak:updated` to the community's private Socket.IO room. Client clocks and requests cannot force a completion.
+- **Member experience**: the community hero shows the current flame count, the chat sidebar carries a compact progress card, and the **Streak** tab shows the full panel with current and longest counts, a seven-day participation track, today's challenge prompt, enabled activities, milestones, personal rank and a 30-day leaderboard. Members can check in, mark the group challenge complete, open the chat to share a photo, and send one appreciation to another member each day.
+- **Milestones and reminders**: 3, 7, 14, 30, 60, 100, 180 and 365 days create member notifications once per run. A daily reminder is sent only after the Lagos day is underway and is deduplicated per community and day. A broken streak notifies members and keeps the longest count.
+- **Privacy**: streak summaries, leaderboards and activity rows are returned only to active members. Community discovery cards show a flame only to members, and nothing about a community streak appears in public profiles, a global feed or another community.
+
 ### Administrator experience
 
 - Role-protected console with dashboard statistics, a 14-day registration chart, gender/plan/state/report-reason distributions, and moderation queues.
@@ -77,7 +90,7 @@ Every active one-to-one conversation has its own independent streak. Streaks are
 - JWT bearer sessions with a `tokenVersion` field so bans, deletions, and "sign out everywhere" revoke existing sessions.
 - Local image processing with Sharp: uploads are resized, converted to WebP, and stored by purpose. Story videos are MIME- and signature-checked, with a 30 MB cap.
 - Community chat images and story media are written to private storage (`server/uploads/private/community-messages` and `server/uploads/private/stories`) instead of the public upload tree. The public `/uploads` handler explicitly rejects `/uploads/private`, and both are delivered only through authenticated, permission-checked API routes.
-- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, daily streak histories, likes, notifications, reports, pending photo reviews, and six communities with memberships, invitations, join requests and private chats.
+- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, daily streak histories, likes, notifications, reports, pending photo reviews, and six communities with memberships, invitations, join requests, private chats and seeded community streak histories.
 
 ---
 
@@ -130,7 +143,7 @@ To rebuild the demo data at any time:
 npm run seed -- --reset
 ```
 
-`--reset` removes the seeded users, profiles, likes, matches, messages, streaks, streak activities, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations, community messages, stories, story views, reactions and replies before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
+`--reset` removes the seeded users, profiles, likes, matches, messages, streaks, streak activities, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations, community messages, community streaks, community streak activities, stories, story views, reactions and replies before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
 
 ---
 
@@ -289,7 +302,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 | Likes | `POST /likes/:userId`, `GET /likes/received`, `GET /likes/sent`, `GET /likes/counts` |
 | Matches | `GET /matches`, `DELETE /matches/:id` |
 | Conversations | `GET /conversations`, `GET /conversations/:id`, `GET /conversations/:id/streak`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`, `POST /conversations/:id/images`, `POST /conversations/:id/read` |
-| Communities | `GET/POST /communities`, `GET/PATCH /communities/:id`, `POST /communities/:id/join`, `POST /communities/:id/leave`, `GET /communities/:id/members`, `PATCH/DELETE /communities/:id/members/:userId`, `GET /communities/:id/requests`, `PATCH /communities/:id/requests/:requestId`, `GET/POST /communities/:id/invitations`, `POST /communities/invitations/:id/respond`, `GET/POST /communities/:id/messages`, `POST /communities/:id/messages/image`, `DELETE /communities/:id/messages/:messageId`, `GET /communities/:id/messages/:messageId/image` |
+| Communities | `GET/POST /communities`, `GET/PATCH /communities/:id`, `POST /communities/:id/join`, `POST /communities/:id/leave`, `GET/PATCH /communities/:id/streak`, `POST /communities/:id/streak/check-in`, `POST /communities/:id/streak/challenge`, `POST /communities/:id/streak/appreciation`, `GET /communities/:id/members`, `PATCH/DELETE /communities/:id/members/:userId`, `GET /communities/:id/requests`, `PATCH /communities/:id/requests/:requestId`, `GET/POST /communities/:id/invitations`, `POST /communities/invitations/:id/respond`, `GET/POST /communities/:id/messages`, `POST /communities/:id/messages/image`, `DELETE /communities/:id/messages/:messageId`, `GET /communities/:id/messages/:messageId/image` |
 | Stories | `GET /stories/meta`, `GET /stories/tray`, `GET /stories/audience-options`, `POST /stories`, `GET/DELETE /stories/:id`, `POST /stories/:id/view`, `POST /stories/:id/reactions`, `POST /stories/:id/replies`, `GET /stories/:id/insights`, `GET /stories/:id/media` |
 | Notifications | `GET /notifications`, `PATCH /notifications/read`, `PATCH /notifications/:id/read` |
 | Safety | `POST /reports`, `GET/POST/DELETE /blocks`, `DELETE /account` |
@@ -320,6 +333,8 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - **CommunityJoinRequest** - community, user, optional note, pending/approved/rejected/cancelled state, and reviewer metadata.
 - **CommunityInvitation** - community, inviter, invitee, optional message, pending/accepted/declined/revoked/expired state, response time and 30-day expiry.
 - **CommunityMessage** - community, sender, text or private image metadata, hidden/moderation state, and timestamps.
+- **CommunityStreak** - one per community: enabled flag, qualifying activity kinds, member-count or percentage threshold, daily-notification flag, current and longest counts, current-run start and last-completed Lagos day, milestones celebrated in the run, reminder/expiry deduplication keys.
+- **CommunityStreakActivity** - one unique participation row per community, member and Africa/Lagos day, with the qualifying kinds (`check_in`, `discussion`, `photo_challenge`, `group_challenge`, `appreciation`), first/last activity times and timestamps.
 - **Story** - owner, private media metadata, caption, overlays, audience (matches, communities, users), view/reaction/reply counters, and creation/expiry times.
 - **StoryView** - one unique view per viewer and story, with the first view time.
 - **StoryReaction** - one emoji reaction per viewer and story, replaceable before expiry.
@@ -341,6 +356,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - Community chat photos and story media are never served from the public upload tree. They are delivered by authenticated, permission-checked API routes, and `/uploads/private` is explicitly blocked with a `404`.
 - Story access is enforced on every read and media request, not just in the UI. Specific viewers must remain matched or share a community; community audiences require active membership on both sides; blocked pairs are excluded. Unauthorized requests return `404`.
 - Streak summaries and activities are only returned through the same active-match, active-conversation, non-blocked check as the conversation itself. A member cannot read or extend another pair's streak, and the daily activity ledger is never exposed publicly.
+- Community streak settings, progress, leaderboards and activity rows require active membership; only owners and administrators can change the configuration. Participation is counted only from active members, one row per member and Lagos day, and all completion or expiry decisions happen on the server.
 - The community owner cannot be demoted or removed through member management. Only the owner can appoint administrators/moderators or transfer ownership, and banned members cannot rejoin.
 - Uploaded files are served from the API origin with `nosniff` and an explicit cross-origin resource policy.
 
@@ -395,5 +411,7 @@ For a quick Communities check, sign in as Kemi and open `/communities`. The seed
 For a quick Stories check, sign in as Kemi and open `/stories`. Create an image or record a short video, add a caption and overlay, choose **All my matches**, and share. The viewer should show the progress bar, owner insights, reactions and the delete action. A story shared only with a specific viewer should be absent from everyone else's tray, and its media URL should return `404` for an unauthorized account. A direct request to `/uploads/private/stories/...` should also return `404`.
 
 For a quick Streak check, sign in as Kemi and open `/messages`. Emeka's conversation should show a `6` flame and a "needs a check-in" strip; Tunde's should show a safe `3`-day streak. Send Emeka a message: the streak should become `7`, a milestone celebration should appear, and both accounts should receive a milestone notification. Sending another message on the same day must not increase the count. Open the streak panel to see the longest count, seven-day reciprocal track, milestone ladder and today's photo prompt. A challenge photo from Kemi should mark her challenge complete without adding a second day.
+
+For a quick Community streak check, sign in as Kemi and open **The Lagos Supper Club**, then the **Streak** tab. The seeded state should show a `5`-day flame, longest `9`, 5 of 8 members participating today and a populated leaderboard. Open **Tech Naija Builders** and its **Streak** tab: the flame should be `3` and at risk, with 2 of 7 members participating and 4 needed. Kemi is already counted there, so sending another message or photo must not add a second participation day; only a distinct active member can move the count. As the Supper Club owner, open **Manage → Settings** to change qualifying activities, the percentage or count threshold, and daily reminders. A regular member should not be able to change those settings, and a non-member should not receive the streak panel or leaderboard at all.
 
 Demo data is intentionally realistic but fictional. The people, conversations, and reports exist only to exercise the product locally.

@@ -10,6 +10,15 @@ import User from '../models/User.js';
 import { processImage, absoluteUploadPath, removeUpload } from '../services/imageService.js';
 import { createNotification } from '../services/notificationService.js';
 import {
+  compactCommunityStreak,
+  ensureCommunityStreak,
+  evaluateCommunityDay,
+  getCommunityStreakCompacts,
+  getCommunityStreakSummary,
+  recordCommunityStreakActivity,
+  updateCommunityStreakSettings,
+} from '../services/communityStreakService.js';
+import {
   buildInvitationContext,
   communityDetail,
   communitySummary,
@@ -36,12 +45,17 @@ import {
   COMMUNITY_CATEGORIES,
   COMMUNITY_CATEGORY_VALUES,
   COMMUNITY_ROLES,
+  COMMUNITY_STREAK_ACTIVITY_TYPES,
+  COMMUNITY_STREAK_MILESTONES,
+  COMMUNITY_STREAK_THRESHOLD_TYPES,
   COMMUNITY_VISIBILITIES,
 } from '../utils/constants.js';
 import {
   normalizeCommunityRole,
+  validateCommunityAppreciationNote,
   validateCommunityInput,
   validateCommunityMessage,
+  validateCommunityStreakSettings,
   validateInvitationMessage,
   validateJoinMessage,
   validateMuteHours,
@@ -134,6 +148,9 @@ export const getCommunityMeta = asyncHandler(async (_req, res) => {
       categories: COMMUNITY_CATEGORIES,
       roles: COMMUNITY_ROLES,
       visibilities: COMMUNITY_VISIBILITIES,
+      streakActivityTypes: COMMUNITY_STREAK_ACTIVITY_TYPES,
+      streakThresholdTypes: COMMUNITY_STREAK_THRESHOLD_TYPES,
+      streakMilestones: COMMUNITY_STREAK_MILESTONES,
     },
   });
 });
@@ -209,6 +226,7 @@ export const listCommunities = asyncHandler(async (req, res) => {
 
   const requestMap = new Map(pendingRequests.map((item) => [String(item.community), item]));
   const invitationMap = new Map(invitations.map((item) => [String(item.community), item]));
+  const streakMap = await getCommunityStreakCompacts(ids);
 
   const serialized = await Promise.all(
     communities.map(async (community) => {
@@ -222,6 +240,10 @@ export const listCommunities = asyncHandler(async (req, res) => {
         pendingRequest: requestMap.get(String(community._id)) || null,
         invitation: invitationMap.get(String(community._id)) || null,
         unreadCount,
+        streak:
+          membership?.status === 'active'
+            ? streakMap.get(String(community._id)) || null
+            : null,
       });
     })
   );
@@ -309,9 +331,15 @@ export const createCommunity = asyncHandler(async (req, res) => {
     throw error;
   }
   community.memberCount = 1;
+  const streak = await ensureCommunityStreak(community._id).catch(() => null);
   res.status(201).json({
     success: true,
-    data: { community: communityDetail(community, { membership }) },
+    data: {
+      community: communityDetail(community, {
+        membership,
+        streak: streak ? compactCommunityStreak(streak) : null,
+      }),
+    },
     message: 'Community created.',
   });
 });
@@ -319,7 +347,7 @@ export const createCommunity = asyncHandler(async (req, res) => {
 export const getCommunity = asyncHandler(async (req, res) => {
   const community = await loadCommunity(req.params.communityId);
   const membership = await loadMembership(community._id, req.user._id);
-  const [pendingRequest, invitation, unreadCount] = await Promise.all([
+  const [pendingRequest, invitation, unreadCount, streak] = await Promise.all([
     CommunityJoinRequest.findOne({ community: community._id, user: req.user._id, status: 'pending' }),
     CommunityInvitation.findOne({
       community: community._id,
@@ -330,6 +358,9 @@ export const getCommunity = asyncHandler(async (req, res) => {
     membership?.status === 'active'
       ? unreadForCommunity(community._id, req.user._id, membership)
       : Promise.resolve(0),
+    membership?.status === 'active'
+      ? getCommunityStreakSummary(community, req.user._id)
+      : Promise.resolve(null),
   ]);
   res.json({
     success: true,
@@ -340,6 +371,7 @@ export const getCommunity = asyncHandler(async (req, res) => {
           pendingRequest,
           invitation,
           unreadCount,
+          streak,
         }),
         isBanned: membership?.status === 'banned',
       },
@@ -1094,6 +1126,12 @@ export const sendMessage = asyncHandler(async (req, res) => {
     }
   );
   await CommunityMember.updateOne({ _id: membership._id }, { $set: { lastReadAt: new Date() } });
+  await recordCommunityStreakActivity({
+    community,
+    user: membership.user,
+    kind: 'discussion',
+    strict: false,
+  }).catch((error) => console.error('[community-streaks] activity failed:', error.message));
   const payload = messagePayload(populated, community._id);
   emitToCommunity(community._id, 'community:message:new', payload);
   res.status(201).json({ success: true, data: { message: payload } });
@@ -1156,6 +1194,12 @@ export const sendImageMessage = asyncHandler(async (req, res) => {
     }
   );
   await CommunityMember.updateOne({ _id: membership._id }, { $set: { lastReadAt: new Date() } });
+  await recordCommunityStreakActivity({
+    community,
+    user: membership.user,
+    kind: 'photo_challenge',
+    strict: false,
+  }).catch((error) => console.error('[community-streaks] activity failed:', error.message));
   const payload = messagePayload(populated, community._id);
   emitToCommunity(community._id, 'community:message:new', payload);
   res.status(201).json({ success: true, data: { message: payload } });
@@ -1252,5 +1296,125 @@ export const getCommunityStats = asyncHandler(async (req, res) => {
       pendingRequests,
       pendingInvitations,
     },
+  });
+});
+
+export const getCommunityStreak = asyncHandler(async (req, res) => {
+  const community = await loadCommunity(req.params.communityId);
+  await requireMembership(community._id, req.user._id);
+  const streak = await getCommunityStreakSummary(community, req.user._id);
+  res.json({ success: true, data: { streak } });
+});
+
+export const updateCommunityStreak = asyncHandler(async (req, res) => {
+  const community = await loadCommunity(req.params.communityId);
+  await requireManager(community._id, req.user._id);
+  const patch = validateCommunityStreakSettings(req.body);
+  await updateCommunityStreakSettings(community, patch);
+  const streak = await getCommunityStreakSummary(community, req.user._id);
+  res.json({
+    success: true,
+    data: { streak },
+    message: 'Community streak settings saved.',
+  });
+});
+
+export const checkInCommunityStreak = asyncHandler(async (req, res) => {
+  const community = await loadCommunity(req.params.communityId);
+  const membership = await requireMembership(community._id, req.user._id);
+  const result = await recordCommunityStreakActivity({
+    community,
+    user: membership.user,
+    kind: 'check_in',
+  });
+  const streak = await getCommunityStreakSummary(community, req.user._id);
+  res.json({
+    success: true,
+    data: {
+      streak,
+      participation: {
+        recorded: result.recorded,
+        kindAdded: result.kindAdded,
+        completedToday: result.completedToday,
+      },
+    },
+    message: result.recorded
+      ? 'You checked in for today.'
+      : 'You are already checked in for today.',
+  });
+});
+
+export const completeCommunityChallenge = asyncHandler(async (req, res) => {
+  const community = await loadCommunity(req.params.communityId);
+  const membership = await requireMembership(community._id, req.user._id);
+  const result = await recordCommunityStreakActivity({
+    community,
+    user: membership.user,
+    kind: 'group_challenge',
+  });
+  const streak = await getCommunityStreakSummary(community, req.user._id);
+  res.json({
+    success: true,
+    data: {
+      streak,
+      participation: {
+        recorded: result.recorded,
+        kindAdded: result.kindAdded,
+        completedToday: result.completedToday,
+      },
+    },
+    message: result.recorded
+      ? 'Today’s group challenge is marked complete.'
+      : 'You already completed today’s group challenge.',
+  });
+});
+
+export const appreciateCommunityMember = asyncHandler(async (req, res) => {
+  const community = await loadCommunity(req.params.communityId);
+  const membership = await requireMembership(community._id, req.user._id);
+  const recipientId = String(req.body?.userId || '');
+  if (!mongoose.isValidObjectId(recipientId)) {
+    throw new AppError('Choose a community member to appreciate.', 422, 'VALIDATION_ERROR');
+  }
+  if (recipientId === String(req.user._id)) {
+    throw new AppError('Choose another member to appreciate.', 422, 'SELF_APPRECIATION');
+  }
+  const recipient = await CommunityMember.findOne({
+    community: community._id,
+    user: recipientId,
+    status: 'active',
+  }).populate({ path: 'user', select: 'profile', populate: { path: 'profile', select: 'firstName' } });
+  if (!recipient) {
+    throw new AppError('Community member not found.', 404, 'MEMBER_NOT_FOUND');
+  }
+  const note = validateCommunityAppreciationNote(req.body?.note);
+  const result = await recordCommunityStreakActivity({
+    community,
+    user: membership.user,
+    kind: 'appreciation',
+  });
+  if (!result.recorded && !result.kindAdded) {
+    throw new AppError(
+      'You already sent an appreciation in this community today.',
+      409,
+      'COMMUNITY_APPRECIATION_USED'
+    );
+  }
+  const senderProfile = await Profile.findOne({ user: req.user._id }).select('firstName');
+  const senderName = senderProfile?.firstName || 'A community member';
+  const recipientName = recipient.user?.profile?.firstName || 'a community member';
+  await createNotification({
+    recipient: recipient.user?._id || recipient.user,
+    actor: req.user._id,
+    type: 'streak',
+    title: `${senderName} appreciated you in ${community.name}`,
+    body: note || `${senderName} sent you a small thank-you from ${community.name}.`,
+    link: `/communities/${community._id}?tab=streak`,
+  });
+  const streak = await getCommunityStreakSummary(community, req.user._id);
+  res.json({
+    success: true,
+    data: { streak, recipient: { userId: recipientId, firstName: recipientName } },
+    message: `Appreciation sent to ${recipientName}.`,
   });
 });
