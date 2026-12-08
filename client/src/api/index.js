@@ -60,6 +60,8 @@ export const conversationsApi = {
   get: (conversationId) => api.get(`/conversations/${conversationId}`).then((res) => res.data.data),
   messages: (conversationId, params) =>
     api.get(`/conversations/${conversationId}/messages`, { params }).then((res) => res.data.data),
+  streak: (conversationId) =>
+    api.get(`/conversations/${conversationId}/streak`).then((res) => res.data.data.streak),
   send: (conversationId, text) =>
     api.post(`/conversations/${conversationId}/messages`, { text }).then((res) => res.data.data),
   sendImage: (conversationId, formData) =>

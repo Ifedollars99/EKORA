@@ -19,6 +19,7 @@ The application is a two-part JavaScript project:
 - **Discovery** with age, state, city, gender, religion, education, intention, and interest filters. Profiles are ranked with an explainable compatibility score, and liked or passed profiles do not repeat.
 - **Like, Pass, and Super Like** actions, mutual matching, match celebrations, and a likes inbox with received and sent tabs.
 - **Real-time one-to-one messaging** for matched members only: Socket.IO delivery, typing indicators, online presence, read receipts, unread counts, timestamps, and image messages.
+- **Daily conversation streaks** with a flame badge, current and longest counts, reciprocal daily check-ins, milestones at 3, 7, 14, 30, 60, 100 and 365 days, daily nudges, expiry warnings and milestone celebrations.
 - **Detailed profiles** with multiple moderated photos, verification badges, editing, visibility controls, and partner preferences.
 - **Notifications** for likes, Super Likes, matches, messages, stories, reports, and account updates.
 - **Private Stories** for matches, selected friends, communities, or specific people. Photos and short videos disappear after 24 hours, with views, reactions, private replies and owner insights.
@@ -49,6 +50,18 @@ Stories are private, 24-hour moments shared with a chosen audience — never a p
 - **Private media**: story uploads are processed with Sharp (images) or signature-checked (videos) and written to `server/uploads/private/stories/`. They stream only through an authenticated route, and `/uploads/private` remains blocked.
 - **Real-time activity**: views, reactions and replies reach the owner over Socket.IO; reactions and replies also create notifications that link back to the story.
 
+### Daily streaks
+
+Every active one-to-one conversation has its own independent streak. Streaks are designed to reward consistent, mutual attention rather than message volume: a conversation gets at most one qualifying contribution from each person per day, and the streak only advances when both people have contributed that day.
+
+- **Qualifying interactions** are text messages, direct photo messages and the daily photo challenge. A plain photo and a challenge photo both count once; extra messages, repeated sends and spam cannot add a second day.
+- **Server-side days**: every activity is stamped with a server timestamp and assigned to an Africa/Lagos (`UTC+1`) calendar day. Client clocks and timezones never decide when a streak advances.
+- **Reciprocal rule**: one person checking in leaves the day pending. The streak advances only when the other person also checks in on the same Lagos day. A new streak starts at one after a missed day.
+- **Interface**: active conversations show a small flame badge with the current count in the conversation list. The chat header opens a compact streak panel with current and longest counts, a seven-day two-person track, the full milestone ladder and today's photo prompt. The chat also shows a slim status strip only when a streak is active or today has started, so ordinary messaging stays uncluttered.
+- **Daily photo challenge**: each conversation gets a deterministic daily prompt. Sending a photo from the prompt marks that person's challenge complete and also serves as their daily check-in.
+- **Milestones and notifications**: reaching 3, 7, 14, 30, 60, 100 or 365 days creates a notification for both people and a one-off celebration in the chat. A daytime nudge is sent to the person who has not checked in after their partner has, an evening warning goes out at 21:00 Lagos if the day is still incomplete, and both people are told if a streak expires. Warnings and nudges are deduplicated per day.
+- **Scheduled maintenance**: a boot-time and ten-minute maintenance loop expires broken streaks and sends the daily nudges and warnings. It is safe to run alongside normal messaging; streak failures are logged without blocking a message send.
+
 ### Administrator experience
 
 - Role-protected console with dashboard statistics, a 14-day registration chart, gender/plan/state/report-reason distributions, and moderation queues.
@@ -64,7 +77,7 @@ Stories are private, 24-hour moments shared with a chosen audience — never a p
 - JWT bearer sessions with a `tokenVersion` field so bans, deletions, and "sign out everywhere" revoke existing sessions.
 - Local image processing with Sharp: uploads are resized, converted to WebP, and stored by purpose. Story videos are MIME- and signature-checked, with a 30 MB cap.
 - Community chat images and story media are written to private storage (`server/uploads/private/community-messages` and `server/uploads/private/stories`) instead of the public upload tree. The public `/uploads` handler explicitly rejects `/uploads/private`, and both are delivered only through authenticated, permission-checked API routes.
-- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, likes, notifications, reports, pending photo reviews, and six communities with memberships, invitations, join requests and private chats.
+- Rich Nigerian demo data for local development: 23 member profiles, matches, conversations, daily streak histories, likes, notifications, reports, pending photo reviews, and six communities with memberships, invitations, join requests and private chats.
 
 ---
 
@@ -117,7 +130,7 @@ To rebuild the demo data at any time:
 npm run seed -- --reset
 ```
 
-`--reset` removes the seeded users, profiles, likes, matches, messages, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations, community messages, stories, story views, reactions and replies before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
+`--reset` removes the seeded users, profiles, likes, matches, messages, streaks, streak activities, reports, subscriptions, blocks, notifications, communities, community memberships, join requests, invitations, community messages, stories, story views, reactions and replies before recreating them. Seed community avatars and covers are generated with Sharp into the gitignored `server/uploads/communities/` directory. It refuses to run against production unless `ALLOW_PROD_SEED=true` is deliberately set.
 
 ---
 
@@ -275,7 +288,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 | Discovery | `GET /discovery`, `GET /discovery/filters` |
 | Likes | `POST /likes/:userId`, `GET /likes/received`, `GET /likes/sent`, `GET /likes/counts` |
 | Matches | `GET /matches`, `DELETE /matches/:id` |
-| Conversations | `GET /conversations`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`, `PATCH /conversations/:id/read` |
+| Conversations | `GET /conversations`, `GET /conversations/:id`, `GET /conversations/:id/streak`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`, `POST /conversations/:id/images`, `POST /conversations/:id/read` |
 | Communities | `GET/POST /communities`, `GET/PATCH /communities/:id`, `POST /communities/:id/join`, `POST /communities/:id/leave`, `GET /communities/:id/members`, `PATCH/DELETE /communities/:id/members/:userId`, `GET /communities/:id/requests`, `PATCH /communities/:id/requests/:requestId`, `GET/POST /communities/:id/invitations`, `POST /communities/invitations/:id/respond`, `GET/POST /communities/:id/messages`, `POST /communities/:id/messages/image`, `DELETE /communities/:id/messages/:messageId`, `GET /communities/:id/messages/:messageId/image` |
 | Stories | `GET /stories/meta`, `GET /stories/tray`, `GET /stories/audience-options`, `POST /stories`, `GET/DELETE /stories/:id`, `POST /stories/:id/view`, `POST /stories/:id/reactions`, `POST /stories/:id/replies`, `GET /stories/:id/insights`, `GET /stories/:id/media` |
 | Notifications | `GET /notifications`, `PATCH /notifications/read`, `PATCH /notifications/:id/read` |
@@ -295,6 +308,8 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - **Match** - a unique pair key, participants, active/unmatched state, seen markers, conversation reference.
 - **Conversation** - match reference, participants, active state, last-message summary, per-user read state.
 - **Message** - conversation, sender, text or image, read receipts, moderation flag, timestamps.
+- **Streak** - one per conversation: participants, current and longest counts, current-run start and last-completed Lagos day, milestones already celebrated in the run, and daily nudge/warning/expiry deduplication keys.
+- **StreakActivity** - one unique contribution per conversation, member and Lagos day, with the interaction kind (`text`, `image`, `photo_challenge`), server timestamp, message reference and challenge prompt.
 - **Notification** - recipient, actor, type, title, body, link, read time.
 - **Report** - reporter, target user/message/photo, reason, details, status, review notes and action.
 - **Subscription** - plan, status, price, interval, provider reference, features, start and expiry.
@@ -325,6 +340,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - Community access is enforced server-side, not by hiding UI. Discovery may show a private community's public metadata, but its member list, requests, invitations, messages and media return `403` without active membership. Leaving or being removed revokes access immediately.
 - Community chat photos and story media are never served from the public upload tree. They are delivered by authenticated, permission-checked API routes, and `/uploads/private` is explicitly blocked with a `404`.
 - Story access is enforced on every read and media request, not just in the UI. Specific viewers must remain matched or share a community; community audiences require active membership on both sides; blocked pairs are excluded. Unauthorized requests return `404`.
+- Streak summaries and activities are only returned through the same active-match, active-conversation, non-blocked check as the conversation itself. A member cannot read or extend another pair's streak, and the daily activity ledger is never exposed publicly.
 - The community owner cannot be demoted or removed through member management. Only the owner can appoint administrators/moderators or transfer ownership, and banned members cannot rejoin.
 - Uploaded files are served from the API origin with `nosniff` and an explicit cross-origin resource policy.
 
@@ -377,5 +393,7 @@ The health response should report `status: ok`, a connected database, a clearly 
 For a quick Communities check, sign in as Kemi and open `/communities`. The seeded state should show six circles, three joined communities and two invitations. The Supper Club owner view should expose the private chat, member directory and management console with two pending join requests. Opening **Faith & Purpose Circle** as a non-member should show the request-to-join gate without member content. Community chat images should load only for active members, and a direct request to `/uploads/private/...` should return `404`.
 
 For a quick Stories check, sign in as Kemi and open `/stories`. Create an image or record a short video, add a caption and overlay, choose **All my matches**, and share. The viewer should show the progress bar, owner insights, reactions and the delete action. A story shared only with a specific viewer should be absent from everyone else's tray, and its media URL should return `404` for an unauthorized account. A direct request to `/uploads/private/stories/...` should also return `404`.
+
+For a quick Streak check, sign in as Kemi and open `/messages`. Emeka's conversation should show a `6` flame and a "needs a check-in" strip; Tunde's should show a safe `3`-day streak. Send Emeka a message: the streak should become `7`, a milestone celebration should appear, and both accounts should receive a milestone notification. Sending another message on the same day must not increase the count. Open the streak panel to see the longest count, seven-day reciprocal track, milestone ladder and today's photo prompt. A challenge photo from Kemi should mark her challenge complete without adding a second day.
 
 Demo data is intentionally realistic but fictional. The people, conversations, and reports exist only to exercise the product locally.

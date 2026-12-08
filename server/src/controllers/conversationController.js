@@ -3,13 +3,28 @@ import Conversation from '../models/Conversation.js';
 import Match from '../models/Match.js';
 import Message from '../models/Message.js';
 import Profile from '../models/Profile.js';
+import Streak from '../models/Streak.js';
 import User from '../models/User.js';
 import { calculateCompatibility } from '../services/compatibilityService.js';
 import { processImage, removeUpload } from '../services/imageService.js';
 import { createNotification } from '../services/notificationService.js';
+import {
+  getStreakSummary,
+  recordStreakActivity,
+  serializeCompactStreak,
+} from '../services/streakService.js';
 import { emitToConversation, emitToUser } from '../sockets/emitter.js';
 import { AppError, asyncHandler } from '../utils/AppError.js';
 import { serializePublicProfile } from '../utils/serializers.js';
+
+async function recordStreakSafely(payload) {
+  try {
+    return await recordStreakActivity(payload);
+  } catch (error) {
+    console.error('[streaks] failed to record conversation activity:', error.message);
+    return null;
+  }
+}
 
 function messagePayload(message) {
   const item = message.toObject ? message.toObject() : message;
@@ -60,9 +75,9 @@ async function loadConversationContext(userId, conversationId) {
   return { conversation, match, otherId, otherUser, otherProfile, myProfile };
 }
 
-async function conversationPreview(conversation, userId) {
+async function conversationPreview(conversation, userId, streakState) {
   const otherId = conversation.participants.find((participant) => String(participant) !== String(userId));
-  const [otherUser, otherProfile, unreadCount, myProfile] = await Promise.all([
+  const [otherUser, otherProfile, unreadCount, myProfile, streak] = await Promise.all([
     User.findById(otherId).select('_id lastActiveAt membership createdAt').lean(),
     Profile.findOne({ user: otherId }),
     Message.countDocuments({
@@ -71,6 +86,7 @@ async function conversationPreview(conversation, userId) {
       readBy: { $ne: userId },
     }),
     Profile.findOne({ user: userId }),
+    streakState === undefined ? Streak.findOne({ conversation: conversation._id }).lean() : streakState,
   ]);
   if (!otherUser || !otherProfile) return null;
   const compatibility =
@@ -93,6 +109,7 @@ async function conversationPreview(conversation, userId) {
         }
       : null,
     unreadCount,
+    streak: serializeCompactStreak(streak),
     updatedAt: conversation.lastMessage?.at || conversation.createdAt,
     createdAt: conversation.createdAt,
   };
@@ -104,9 +121,18 @@ export const getConversations = asyncHandler(async (req, res) => {
     active: true,
   }).sort({ updatedAt: -1 });
 
-  const previews = (await Promise.all(conversations.map((conversation) => conversationPreview(conversation, req.user._id)))).filter(
-    Boolean
-  );
+  const streaks = conversations.length
+    ? await Streak.find({ conversation: { $in: conversations.map((conversation) => conversation._id) } }).lean()
+    : [];
+  const streakByConversation = new Map(streaks.map((streak) => [String(streak.conversation), streak]));
+
+  const previews = (
+    await Promise.all(
+      conversations.map((conversation) =>
+        conversationPreview(conversation, req.user._id, streakByConversation.get(String(conversation._id)) || null)
+      )
+    )
+  ).filter(Boolean);
 
   res.json({
     success: true,
@@ -125,7 +151,11 @@ export const getConversation = asyncHandler(async (req, res) => {
     req.user._id,
     req.params.conversationId
   );
-  const preview = await conversationPreview(conversation, req.user._id);
+  const [streakState, streak] = await Promise.all([
+    Streak.findOne({ conversation: conversation._id }).lean(),
+    getStreakSummary(conversation, req.user._id),
+  ]);
+  const preview = await conversationPreview(conversation, req.user._id, streakState);
   const compatibility =
     myProfile && otherProfile ? calculateCompatibility(req.user, myProfile, otherUser, otherProfile) : null;
 
@@ -133,6 +163,7 @@ export const getConversation = asyncHandler(async (req, res) => {
     success: true,
     data: {
       conversation: preview,
+      streak,
       profile: serializePublicProfile(otherProfile, otherUser, {
         viewerId: req.user._id,
         compatibility,
@@ -140,6 +171,12 @@ export const getConversation = asyncHandler(async (req, res) => {
       otherUserId: String(otherId),
     },
   });
+});
+
+export const getStreak = asyncHandler(async (req, res) => {
+  const { conversation } = await loadConversationContext(req.user._id, req.params.conversationId);
+  const streak = await getStreakSummary(conversation, req.user._id);
+  res.json({ success: true, data: { streak } });
 });
 
 export const getMessages = asyncHandler(async (req, res) => {
@@ -220,6 +257,14 @@ export const sendMessage = asyncHandler(async (req, res) => {
   else conversation.readState.push({ user: req.user._id, at: message.createdAt });
   await conversation.save();
 
+  const streak = await recordStreakSafely({
+    conversation,
+    user: req.user._id,
+    kind: 'text',
+    messageId: message._id,
+    now: message.createdAt,
+  });
+
   const payload = messagePayload(message);
   emitToConversation(conversation._id, 'message:new', payload);
   emitToUser(otherId, 'message:new', payload);
@@ -237,7 +282,14 @@ export const sendMessage = asyncHandler(async (req, res) => {
     });
   }
 
-  res.status(201).json({ success: true, data: { message: payload } });
+  res.status(201).json({
+    success: true,
+    data: {
+      message: payload,
+      streak: streak?.summary || null,
+      milestone: streak?.milestone || null,
+    },
+  });
 });
 
 export const sendImageMessage = asyncHandler(async (req, res) => {
@@ -253,6 +305,8 @@ export const sendImageMessage = asyncHandler(async (req, res) => {
     minHeight: 80,
     fit: 'inside',
   });
+
+  const challenge = ['1', 'true', 'yes', 'on'].includes(String(req.body.challenge || '').toLowerCase());
 
   let message;
   try {
@@ -277,6 +331,15 @@ export const sendImageMessage = asyncHandler(async (req, res) => {
     throw error;
   }
 
+  const streak = await recordStreakSafely({
+    conversation,
+    user: req.user._id,
+    kind: 'image',
+    messageId: message._id,
+    challenge,
+    now: message.createdAt,
+  });
+
   const payload = messagePayload(message);
   emitToConversation(conversation._id, 'message:new', payload);
   emitToUser(otherId, 'message:new', payload);
@@ -291,7 +354,14 @@ export const sendImageMessage = asyncHandler(async (req, res) => {
     link: `/messages/${conversation._id}`,
   });
 
-  res.status(201).json({ success: true, data: { message: payload } });
+  res.status(201).json({
+    success: true,
+    data: {
+      message: payload,
+      streak: streak?.summary || null,
+      milestone: streak?.milestone || null,
+    },
+  });
 });
 
 export const markConversationRead = asyncHandler(async (req, res) => {

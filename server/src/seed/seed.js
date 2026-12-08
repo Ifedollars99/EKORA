@@ -19,8 +19,17 @@ import Story from '../models/Story.js';
 import StoryReaction from '../models/StoryReaction.js';
 import StoryReply from '../models/StoryReply.js';
 import StoryView from '../models/StoryView.js';
+import Streak from '../models/Streak.js';
+import StreakActivity from '../models/StreakActivity.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
+import {
+  STREAK_MILESTONES,
+  getDailyChallenge,
+  lagosDayAtNoon,
+  lagosDayKey,
+  shiftDayKey,
+} from '../services/streakService.js';
 import { calculateProfileCompletion } from '../utils/profileCompletion.js';
 import { ensureCommunityAssets } from './communityAssets.js';
 import {
@@ -236,6 +245,98 @@ async function seedMatch({
   return { match, conversation, messages: createdMessages };
 }
 
+const SEED_STREAKS = [
+  {
+    key: 'kemi:emeka',
+    current: 6,
+    longest: 9,
+    lastCompletedOffset: -1,
+    todayQualified: ['emeka'],
+  },
+  {
+    key: 'kemi:tunde',
+    current: 3,
+    longest: 5,
+    lastCompletedOffset: 0,
+    todayQualified: ['kemi', 'tunde'],
+    challengeUser: 'kemi',
+  },
+];
+
+async function seedStreak(accounts, matchData, definition) {
+  if (!matchData?.conversation) return null;
+  const conversation = matchData.conversation;
+  const first = matchData.match.users[0];
+  const second = matchData.match.users[1];
+  const today = lagosDayKey();
+  const lastCompletedDay = shiftDayKey(today, definition.lastCompletedOffset);
+  const currentStartDay = shiftDayKey(today, definition.lastCompletedOffset - definition.current + 1);
+
+  for (let offset = definition.lastCompletedOffset - definition.current + 1; offset <= definition.lastCompletedOffset; offset += 1) {
+    const day = shiftDayKey(today, offset);
+    const at = lagosDayAtNoon(day);
+    for (const participant of [first, second]) {
+      await StreakActivity.updateOne(
+        { conversation: conversation._id, user: participant, day },
+        {
+          $setOnInsert: {
+            kind: 'text',
+            at,
+            createdAt: at,
+            updatedAt: at,
+          },
+        },
+        { upsert: true, timestamps: false }
+      );
+    }
+  }
+
+  const challenge = getDailyChallenge(conversation._id, today);
+  for (const key of definition.todayQualified || []) {
+    const user = accounts[key]?.user;
+    if (!user) continue;
+    const isChallenge = definition.challengeUser === key;
+    await StreakActivity.updateOne(
+      { conversation: conversation._id, user: user._id, day: today },
+      {
+        $setOnInsert: {
+          kind: isChallenge ? 'photo_challenge' : 'text',
+          challengePrompt: isChallenge ? challenge.title : '',
+          at: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true, timestamps: false }
+    );
+    if (isChallenge) {
+      await StreakActivity.updateOne(
+        { conversation: conversation._id, user: user._id, day: today },
+        { $set: { kind: 'photo_challenge', challengePrompt: challenge.title } },
+        { timestamps: false }
+      );
+    }
+  }
+
+  return Streak.create({
+    conversation: conversation._id,
+    participants: [first, second],
+    currentCount: definition.current,
+    longestCount: definition.longest,
+    currentStartDay,
+    lastCompletedDay,
+    lastExtendedAt: lagosDayAtNoon(lastCompletedDay),
+    milestonesThisRun: STREAK_MILESTONES.filter((milestone) => milestone <= definition.current),
+    nudgeDay: today,
+  });
+}
+
+async function seedStreaks(accounts, matches) {
+  for (const definition of SEED_STREAKS) {
+    await seedStreak(accounts, matches[definition.key], definition);
+  }
+}
+
 async function seedCommunities(accounts) {
   const assets = await ensureCommunityAssets();
   const communities = {};
@@ -410,6 +511,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
       StoryReaction.deleteMany({}),
       StoryReply.deleteMany({}),
       StoryView.deleteMany({}),
+      Streak.deleteMany({}),
+      StreakActivity.deleteMany({}),
       Subscription.deleteMany({}),
       User.deleteMany({}),
     ]);
@@ -472,6 +575,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
     });
     matches[`${relationship.a}:${relationship.b}`] = matchData;
   }
+
+  await seedStreaks(accounts, matches);
 
   // Demo notifications make the first session feel alive without inventing
   // fake auth success. They are backed by real seeded likes and messages.
@@ -592,6 +697,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
     communities: await Community.countDocuments({ status: 'active' }),
     communityMembers: await CommunityMember.countDocuments({ status: 'active' }),
     communityMessages: await CommunityMessage.countDocuments({ hidden: false }),
+    streaks: await Streak.countDocuments({}),
+    streakActivities: await StreakActivity.countDocuments({}),
   };
 
   if (!silent) {

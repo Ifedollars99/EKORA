@@ -16,6 +16,7 @@ const notificationSchema = new mongoose.Schema(
         'moderation',
         'community',
         'story',
+        'streak',
       ],
       required: true,
     },

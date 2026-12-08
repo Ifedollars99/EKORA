@@ -4,8 +4,10 @@ import {
   ArrowLeft,
   Check,
   CheckCheck,
+  ChevronRight,
   ChevronUp,
   Flag,
+  Flame,
   Image as ImageIcon,
   ImagePlus,
   Loader2,
@@ -33,6 +35,8 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ListSkeleton } from '../../components/ui/Skeleton';
 import ProfileDetailsModal from '../../components/profile/ProfileDetailsModal';
 import ReportModal from '../../components/profile/ReportModal';
+import StreakPanel from '../../components/streak/StreakPanel';
+import StreakCelebration from '../../components/streak/StreakCelebration';
 import { blocksApi, conversationsApi, matchesApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -72,6 +76,20 @@ function isImageType(type) {
   return type === 'image';
 }
 
+function streakBannerCopy(streak, name) {
+  if (!streak) return '';
+  if (streak.status === 'active') return 'You both checked in today. The flame stays lit.';
+  if (streak.today?.you?.qualified && !streak.today?.partner?.qualified) {
+    return `${name} still needs to check in today.`;
+  }
+  if (streak.today?.partner?.qualified && !streak.today?.you?.qualified) {
+    return `${name} is waiting on your check-in today.`;
+  }
+  if (streak.atRisk) return 'A message or photo from each of you keeps it alive.';
+  if (streak.today?.any) return 'Today has started. Both of you need to show up.';
+  return 'Send a message or photo to begin a new streak.';
+}
+
 export default function MessagesPage() {
   const { conversationId } = useParams();
   const navigate = useNavigate();
@@ -100,6 +118,10 @@ export default function MessagesPage() {
   const [unmatchTarget, setUnmatchTarget] = useState(null);
   const [unmatching, setUnmatching] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [activeStreak, setActiveStreak] = useState(null);
+  const [streakPanelOpen, setStreakPanelOpen] = useState(false);
+  const [streakLoading, setStreakLoading] = useState(false);
+  const [celebration, setCelebration] = useState(null);
 
   const listRef = useRef(null);
   const bottomRef = useRef(null);
@@ -110,6 +132,8 @@ export default function MessagesPage() {
   const typingClearTimer = useRef(null);
   const typingActiveRef = useRef(false);
   const lastMessageIdRef = useRef(null);
+  const challengeModeRef = useRef(false);
+  const celebratedRef = useRef(new Set());
 
   const activeId = conversationId || null;
 
@@ -121,6 +145,21 @@ export default function MessagesPage() {
     setActiveConversationId(activeId);
     return () => setActiveConversationId(null);
   }, [activeId, setActiveConversationId]);
+
+  const applyStreakUpdate = useCallback((conversationId, streak, milestone = null) => {
+    if (!conversationId || !streak) return;
+    setConversations((current) =>
+      current.map((item) => (item.id === conversationId ? { ...item, streak } : item))
+    );
+    if (String(conversationId) !== String(activeIdRef.current)) return;
+    setActiveStreak(streak);
+    if (milestone) {
+      const key = `${conversationId}:${milestone}`;
+      if (celebratedRef.current.has(key)) return;
+      celebratedRef.current.add(key);
+      setCelebration({ milestone, streak });
+    }
+  }, []);
 
   const loadConversations = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setConversationsLoading(true);
@@ -144,6 +183,9 @@ export default function MessagesPage() {
     if (!activeId) {
       setActiveConversation(null);
       setActiveProfile(null);
+      setActiveStreak(null);
+      setStreakPanelOpen(false);
+      setCelebration(null);
       setMessages([]);
       setHasMore(false);
       setNextCursor(null);
@@ -152,6 +194,9 @@ export default function MessagesPage() {
     }
 
     let alive = true;
+    setActiveStreak(null);
+    setStreakPanelOpen(false);
+    setCelebration(null);
     setMessagesLoading(true);
     setTypingUserId(null);
     setText('');
@@ -164,6 +209,7 @@ export default function MessagesPage() {
         if (!alive) return;
         setActiveConversation(detail?.conversation || null);
         setActiveProfile(detail?.profile || detail?.conversation?.profile || null);
+        setActiveStreak(detail?.streak || detail?.conversation?.streak || null);
         setMessages(messageData?.messages || []);
         setHasMore(Boolean(messageData?.meta?.hasMore));
         setNextCursor(messageData?.meta?.nextCursor || null);
@@ -308,11 +354,17 @@ export default function MessagesPage() {
       }
     };
 
+    const handleStreakUpdated = (payload) => {
+      if (!payload?.conversationId || !payload.streak) return;
+      applyStreakUpdate(payload.conversationId, payload.streak, payload.milestone);
+    };
+
     socket.on('message:new', handleNewMessage);
     socket.on('messages:read', handleRead);
     socket.on('typing:start', handleTypingStart);
     socket.on('typing:stop', handleTypingStop);
     socket.on('relationship:removed', handleRelationshipRemoved);
+    socket.on('streak:updated', handleStreakUpdated);
 
     return () => {
       socket.off('message:new', handleNewMessage);
@@ -320,8 +372,9 @@ export default function MessagesPage() {
       socket.off('typing:start', handleTypingStart);
       socket.off('typing:stop', handleTypingStop);
       socket.off('relationship:removed', handleRelationshipRemoved);
+      socket.off('streak:updated', handleStreakUpdated);
     };
-  }, [socket, user?.id, loadConversations, navigate, refreshCounts]);
+  }, [socket, user?.id, loadConversations, navigate, refreshCounts, applyStreakUpdate]);
 
   useEffect(
     () => () => {
@@ -359,6 +412,7 @@ export default function MessagesPage() {
       const data = await conversationsApi.send(activeId, body);
       const message = data.message;
       setMessages((current) => mergeMessages(current, [message]));
+      if (data.streak) applyStreakUpdate(activeId, data.streak, data.milestone);
       setText('');
       setConversations((current) => {
         const previous = current.find((item) => item.id === activeId);
@@ -387,7 +441,7 @@ export default function MessagesPage() {
     }
   };
 
-  const sendImage = async (file) => {
+  const sendImage = async (file, { challenge = false } = {}) => {
     if (!file || !activeId || uploading) return;
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(file.type)) {
       toast.error('Choose a JPG, PNG, WebP or HEIC image.');
@@ -399,12 +453,14 @@ export default function MessagesPage() {
     }
     const formData = new FormData();
     formData.append('image', file, file.name);
+    if (challenge) formData.append('challenge', '1');
     setUploading(true);
     stopTyping();
     try {
       const data = await conversationsApi.sendImage(activeId, formData);
       const message = data.message;
       setMessages((current) => mergeMessages(current, [message]));
+      if (data.streak) applyStreakUpdate(activeId, data.streak, data.milestone);
       setConversations((current) => {
         const previous = current.find((item) => item.id === activeId);
         if (!previous) return current;
@@ -427,6 +483,7 @@ export default function MessagesPage() {
     } catch (error) {
       toast.error(apiErrorMessage(error));
     } finally {
+      challengeModeRef.current = false;
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -450,6 +507,26 @@ export default function MessagesPage() {
   const openConversation = (conversation) => {
     if (conversation.id === activeId) return;
     navigate(`/messages/${conversation.id}`);
+  };
+
+  const openStreakPanel = async () => {
+    if (!activeId) return;
+    setStreakPanelOpen(true);
+    setStreakLoading(true);
+    try {
+      const streak = await conversationsApi.streak(activeId);
+      applyStreakUpdate(activeId, streak);
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setStreakLoading(false);
+    }
+  };
+
+  const openChallengePhoto = () => {
+    challengeModeRef.current = true;
+    fileRef.current?.click();
+    setStreakPanelOpen(false);
   };
 
   const confirmBlock = async () => {
@@ -615,9 +692,23 @@ export default function MessagesPage() {
                         />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="truncate text-[13px] font-bold text-ink">
-                              {profile?.firstName || 'MMK member'}
-                              {profile?.age ? <span className="font-medium text-ink/35">, {profile.age}</span> : null}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[13px] font-bold text-ink">
+                                {profile?.firstName || 'MMK member'}
+                                {profile?.age ? <span className="font-medium text-ink/35">, {profile.age}</span> : null}
+                              </span>
+                              {conversation.streak?.active ? (
+                                <span
+                                  className={cn(
+                                    'inline-flex shrink-0 items-center gap-0.5 rounded-full bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-orange-600',
+                                    conversation.streak.atRisk && 'animate-pulse-soft'
+                                  )}
+                                  title={`${conversation.streak.current}-day streak. Longest: ${conversation.streak.longest} days.`}
+                                >
+                                  <Flame size={10} />
+                                  {conversation.streak.current}
+                                </span>
+                              ) : null}
                             </span>
                             <span className="shrink-0 text-[9px] font-semibold text-ink/30">
                               {formatRelative(conversation.updatedAt)}
@@ -755,6 +846,20 @@ export default function MessagesPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={openStreakPanel}
+                    className={cn(
+                      'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[10px] font-bold transition',
+                      activeStreak?.active
+                        ? 'border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100'
+                        : 'border-ink/10 text-ink/45 hover:border-ink/20 hover:text-ink'
+                    )}
+                    title="View your daily streak"
+                  >
+                    <Flame size={14} className={activeStreak?.atRisk ? 'animate-pulse-soft' : undefined} />
+                    {activeStreak?.active ? activeStreak.current : 'Streak'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setProfileOpen(true)}
                     className="hidden rounded-full border border-ink/10 px-3 py-2 text-[10px] font-bold text-ink/55 transition hover:border-ink/20 hover:text-ink sm:inline-flex"
                   >
@@ -794,6 +899,39 @@ export default function MessagesPage() {
                     </DropdownItem>
                   </Dropdown>
                 </header>
+
+                {activeStreak && (activeStreak.active || activeStreak.today?.any) ? (
+                  <button
+                    type="button"
+                    onClick={openStreakPanel}
+                    className="flex w-full items-center gap-2.5 border-b border-orange-100 bg-gradient-to-r from-orange-50/80 via-gold-50/60 to-white px-3 py-2 text-left transition hover:from-orange-50 sm:px-4"
+                  >
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-orange-500 shadow-sm">
+                      <Flame size={15} className={cn(activeStreak.atRisk && 'animate-pulse-soft')} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink">
+                        {activeStreak.active ? `${activeStreak.current}-day streak` : 'A new streak is starting'}
+                        <span className="hidden text-[9px] font-semibold text-ink/30 sm:inline">
+                          Longest {activeStreak.longest}
+                        </span>
+                      </span>
+                      <span className="block truncate text-[10px] text-ink/45">
+                        {streakBannerCopy(activeStreak, activeProfile?.firstName || 'your match')}
+                      </span>
+                    </span>
+                    {activeStreak.atRisk ? (
+                      <span className="hidden shrink-0 rounded-full bg-amber-100/80 px-2 py-1 text-[8px] font-bold uppercase tracking-wide text-amber-700 sm:inline">
+                        Check in today
+                      </span>
+                    ) : activeStreak.active ? (
+                      <span className="hidden shrink-0 rounded-full bg-emerald-100/80 px-2 py-1 text-[8px] font-bold uppercase tracking-wide text-emerald-700 sm:inline">
+                        Safe today
+                      </span>
+                    ) : null}
+                    <ChevronRight size={14} className="shrink-0 text-ink/25" />
+                  </button>
+                ) : null}
 
                 <div className="min-h-0 flex-1 overflow-y-auto bg-mist/25 px-3 py-4 sm:px-5">
                   {messagesLoading ? (
@@ -968,12 +1106,17 @@ export default function MessagesPage() {
                       className="hidden"
                       onChange={(event) => {
                         const file = event.target.files?.[0];
-                        if (file) sendImage(file);
+                        const isChallenge = challengeModeRef.current;
+                        challengeModeRef.current = false;
+                        if (file) sendImage(file, { challenge: isChallenge });
                       }}
                     />
                     <button
                       type="button"
-                      onClick={() => fileRef.current?.click()}
+                      onClick={() => {
+                        challengeModeRef.current = false;
+                        fileRef.current?.click();
+                      }}
                       disabled={uploading || sending}
                       className="icon-btn h-10 w-10 shrink-0 border border-ink/[0.08] bg-white text-ink/45 hover:text-royal-600 disabled:opacity-50"
                       aria-label="Send a photo"
@@ -1040,6 +1183,24 @@ export default function MessagesPage() {
           them — you do not owe anyone a reply.
         </p>
       </div>
+
+      <StreakPanel
+        open={streakPanelOpen}
+        onClose={() => setStreakPanelOpen(false)}
+        streak={activeStreak}
+        profile={activeProfile}
+        loading={streakLoading}
+        onSendPhoto={openChallengePhoto}
+        sendingPhoto={uploading}
+      />
+
+      <StreakCelebration
+        open={Boolean(celebration)}
+        milestone={celebration?.milestone}
+        streak={celebration?.streak || activeStreak}
+        profile={activeProfile}
+        onClose={() => setCelebration(null)}
+      />
 
       <ProfileDetailsModal
         open={profileOpen}

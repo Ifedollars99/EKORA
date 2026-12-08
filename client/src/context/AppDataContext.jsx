@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Bell, Camera, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck, UsersRound } from 'lucide-react';
+import { Bell, Camera, Flame, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck, UsersRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { communitiesApi, conversationsApi, likesApi, matchesApi, notificationsApi } from '../api';
 import { useAuth } from './AuthContext';
@@ -17,6 +17,7 @@ const notificationIcon = (type) => {
   if (type === 'moderation') return ShieldAlert;
   if (type === 'community') return UsersRound;
   if (type === 'story') return Camera;
+  if (type === 'streak') return Flame;
   return Bell;
 };
 

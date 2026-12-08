@@ -1,4 +1,4 @@
-import { Bell, BadgeCheck, Heart, MessageCircle, ShieldAlert, Sparkles, Star, UsersRound } from 'lucide-react';
+import { Bell, BadgeCheck, Flame, Heart, MessageCircle, ShieldAlert, Sparkles, Star, UsersRound } from 'lucide-react';
 import { formatRelative } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
@@ -10,6 +10,7 @@ const icons = {
   verification: { Icon: BadgeCheck, className: 'bg-emerald-50 text-emerald-600' },
   moderation: { Icon: ShieldAlert, className: 'bg-amber-50 text-amber-600' },
   community: { Icon: UsersRound, className: 'bg-gold-50 text-gold-600' },
+  streak: { Icon: Flame, className: 'bg-orange-50 text-orange-600' },
   system: { Icon: Bell, className: 'bg-ink/[0.05] text-ink/50' },
 };
 

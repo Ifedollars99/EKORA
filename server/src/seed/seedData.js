@@ -1145,4 +1145,15 @@ export const NOTIFICATION_SEED = [
     read: false,
     daysAgo: 4,
   },
+  {
+    to: 'kemi',
+    from: 'emeka',
+    type: 'streak',
+    title: '🔥 Your 6-day streak with Emeka is at risk',
+    body: 'Emeka has already checked in today. Your reply keeps the flame alive.',
+    link: '/messages',
+    read: false,
+    daysAgo: 0,
+    hoursAgo: 2,
+  },
 ];
