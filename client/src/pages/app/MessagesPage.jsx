@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Check,
   CheckCheck,
   ChevronRight,
   ChevronUp,
+  Crown,
   Flag,
   Flame,
   Image as ImageIcon,
@@ -20,6 +21,7 @@ import {
   Sparkles,
   Trash2,
   UserRound,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { isToday, isYesterday } from 'date-fns';
@@ -35,14 +37,19 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { ListSkeleton } from '../../components/ui/Skeleton';
 import ProfileDetailsModal from '../../components/profile/ProfileDetailsModal';
 import ReportModal from '../../components/profile/ReportModal';
+import SectionNav from '../../components/layout/SectionNav';
+import { matchSections } from '../../components/layout/navigation';
+import AiAvatar from '../../components/ai/AiAvatar';
+import AiChat from '../../components/ai/AiChat';
+import CommunityChat from '../../components/communities/CommunityChat';
 import StreakPanel from '../../components/streak/StreakPanel';
 import StreakCelebration from '../../components/streak/StreakCelebration';
-import { blocksApi, conversationsApi, matchesApi } from '../../api';
+import { blocksApi, communitiesApi, conversationsApi, matchesApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 import { useSocket } from '../../context/SocketContext';
-import { apiErrorMessage } from '../../utils/errors';
+import { apiErrorCode, apiErrorMessage } from '../../utils/errors';
 import { formatDate, formatRelative, formatTime, pluralize } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
@@ -91,7 +98,7 @@ function streakBannerCopy(streak, name) {
 }
 
 export default function MessagesPage() {
-  const { conversationId } = useParams();
+  const { conversationId, communityId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { socket, isOnline: isUserOnline } = useSocket();
@@ -99,6 +106,8 @@ export default function MessagesPage() {
 
   const [conversations, setConversations] = useState([]);
   const [conversationsLoading, setConversationsLoading] = useState(true);
+  const [communities, setCommunities] = useState([]);
+  const [communitiesLoading, setCommunitiesLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeProfile, setActiveProfile] = useState(null);
   const [activeConversation, setActiveConversation] = useState(null);
@@ -122,6 +131,7 @@ export default function MessagesPage() {
   const [streakPanelOpen, setStreakPanelOpen] = useState(false);
   const [streakLoading, setStreakLoading] = useState(false);
   const [celebration, setCelebration] = useState(null);
+  const [messaging, setMessaging] = useState(null);
 
   const listRef = useRef(null);
   const bottomRef = useRef(null);
@@ -135,7 +145,15 @@ export default function MessagesPage() {
   const challengeModeRef = useRef(false);
   const celebratedRef = useRef(new Set());
 
-  const activeId = conversationId || null;
+  const activeCommunityChatId = communityId || null;
+  const isAiChat = conversationId === 'ai';
+  const activeId = isAiChat ? null : conversationId || null;
+  const hasActiveChat = Boolean(activeId || isAiChat || activeCommunityChatId);
+  const activeCommunity = useMemo(
+    () => communities.find((item) => item.id === activeCommunityChatId) || null,
+    [communities, activeCommunityChatId]
+  );
+  const messageLimitReached = Boolean(messaging && !messaging.unlimited && messaging.remaining <= 0);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -166,6 +184,7 @@ export default function MessagesPage() {
     try {
       const data = await conversationsApi.list();
       setConversations(data.conversations || []);
+      if (data.messaging) setMessaging(data.messaging);
       return data.conversations || [];
     } catch (error) {
       if (!silent) toast.error(apiErrorMessage(error));
@@ -175,9 +194,74 @@ export default function MessagesPage() {
     }
   }, []);
 
+  const loadCommunities = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setCommunitiesLoading(true);
+    try {
+      const data = await communitiesApi.mine({ limit: 50 });
+      setCommunities(data.communities || []);
+      return data.communities || [];
+    } catch (error) {
+      if (!silent) toast.error(apiErrorMessage(error));
+      return [];
+    } finally {
+      if (!silent) setCommunitiesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadConversations();
-  }, [loadConversations]);
+    loadCommunities();
+  }, [loadConversations, loadCommunities]);
+
+  // Keep the community entries in the chat list live. CommunityChat handles the
+  // open room itself; this listener updates previews for every other room.
+  useEffect(() => {
+    const patchCommunity = (id, patch) => {
+      setCommunities((current) => {
+        const index = current.findIndex((item) => item.id === String(id));
+        if (index === -1) {
+          loadCommunities({ silent: true });
+          return current;
+        }
+        const updated = { ...current[index], ...patch(current[index]) };
+        return [updated, ...current.filter((item) => item.id !== String(id))];
+      });
+    };
+
+    const handleActivity = (event) => {
+      const message = event.detail;
+      if (!message?.communityId || !message?.id) return;
+      const isMine = String(message.sender) === String(user?.id);
+      const isActive = String(message.communityId) === String(activeCommunityChatId);
+      patchCommunity(message.communityId, (previous) => ({
+        lastMessage: {
+          text: message.text || (message.type === 'image' ? 'Photo' : ''),
+          type: message.type,
+          senderId: message.sender,
+          at: message.createdAt,
+        },
+        lastActivityAt: message.createdAt,
+        unreadCount: isMine || isActive ? 0 : (previous.unreadCount || 0) + 1,
+      }));
+    };
+
+    const handleRead = (event) => {
+      const payload = event.detail;
+      if (!payload?.communityId) return;
+      patchCommunity(payload.communityId, () => ({ unreadCount: 0 }));
+    };
+
+    const handleMembership = () => loadCommunities({ silent: true });
+
+    window.addEventListener('ekora:community-activity', handleActivity);
+    window.addEventListener('ekora:community-read', handleRead);
+    window.addEventListener('ekora:community-membership', handleMembership);
+    return () => {
+      window.removeEventListener('ekora:community-activity', handleActivity);
+      window.removeEventListener('ekora:community-read', handleRead);
+      window.removeEventListener('ekora:community-membership', handleMembership);
+    };
+  }, [activeCommunityChatId, user?.id, loadCommunities]);
 
   useEffect(() => {
     if (!activeId) {
@@ -210,6 +294,7 @@ export default function MessagesPage() {
         setActiveConversation(detail?.conversation || null);
         setActiveProfile(detail?.profile || detail?.conversation?.profile || null);
         setActiveStreak(detail?.streak || detail?.conversation?.streak || null);
+        if (detail?.messaging) setMessaging(detail.messaging);
         setMessages(messageData?.messages || []);
         setHasMore(Boolean(messageData?.meta?.hasMore));
         setNextCursor(messageData?.meta?.nextCursor || null);
@@ -406,11 +491,16 @@ export default function MessagesPage() {
   const send = async () => {
     const body = text.trim();
     if (!body || !activeId || sending) return;
+    if (messageLimitReached) {
+      toast.error('You have reached your daily message limit. Upgrade for unlimited messaging.');
+      return;
+    }
     setSending(true);
     stopTyping();
     try {
       const data = await conversationsApi.send(activeId, body);
       const message = data.message;
+      if (data.messaging) setMessaging(data.messaging);
       setMessages((current) => mergeMessages(current, [message]));
       if (data.streak) applyStreakUpdate(activeId, data.streak, data.milestone);
       setText('');
@@ -435,6 +525,11 @@ export default function MessagesPage() {
       });
       inputRef.current?.focus();
     } catch (error) {
+      if (apiErrorCode(error) === 'MESSAGE_LIMIT') {
+        setMessaging((current) =>
+          current ? { ...current, used: current.limit ?? current.used, remaining: 0 } : current
+        );
+      }
       toast.error(apiErrorMessage(error));
     } finally {
       setSending(false);
@@ -443,6 +538,10 @@ export default function MessagesPage() {
 
   const sendImage = async (file, { challenge = false } = {}) => {
     if (!file || !activeId || uploading) return;
+    if (messageLimitReached) {
+      toast.error('You have reached your daily message limit. Upgrade for unlimited messaging.');
+      return;
+    }
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(file.type)) {
       toast.error('Choose a JPG, PNG, WebP or HEIC image.');
       return;
@@ -459,6 +558,7 @@ export default function MessagesPage() {
     try {
       const data = await conversationsApi.sendImage(activeId, formData);
       const message = data.message;
+      if (data.messaging) setMessaging(data.messaging);
       setMessages((current) => mergeMessages(current, [message]));
       if (data.streak) applyStreakUpdate(activeId, data.streak, data.milestone);
       setConversations((current) => {
@@ -481,6 +581,11 @@ export default function MessagesPage() {
         ];
       });
     } catch (error) {
+      if (apiErrorCode(error) === 'MESSAGE_LIMIT') {
+        setMessaging((current) =>
+          current ? { ...current, used: current.limit ?? current.used, remaining: 0 } : current
+        );
+      }
       toast.error(apiErrorMessage(error));
     } finally {
       challengeModeRef.current = false;
@@ -507,6 +612,27 @@ export default function MessagesPage() {
   const openConversation = (conversation) => {
     if (conversation.id === activeId) return;
     navigate(`/messages/${conversation.id}`);
+  };
+
+  const openCommunity = (community) => {
+    if (community.id === activeCommunityChatId) return;
+    navigate(`/messages/community/${community.id}`);
+  };
+
+  const openAi = () => {
+    if (!isAiChat) navigate('/messages/ai');
+  };
+
+  const handleCommunityMembershipLost = useCallback(() => {
+    toast('You no longer have access to that community chat.', { icon: '🔒' });
+    loadCommunities({ silent: true });
+    refreshCounts();
+    navigate('/messages', { replace: true });
+  }, [loadCommunities, navigate, refreshCounts]);
+
+  const refreshInbox = () => {
+    loadConversations();
+    loadCommunities();
   };
 
   const openStreakPanel = async () => {
@@ -580,7 +706,33 @@ export default function MessagesPage() {
     });
   }, [conversations, search]);
 
-  const unreadTotal = conversations.reduce((total, item) => total + (item.unreadCount || 0), 0);
+  const sortedCommunities = useMemo(
+    () =>
+      [...communities].sort((a, b) => {
+        const aTime = new Date(a.lastMessage?.at || a.lastActivityAt || 0).getTime();
+        const bTime = new Date(b.lastMessage?.at || b.lastActivityAt || 0).getTime();
+        return bTime - aTime;
+      }),
+    [communities]
+  );
+
+  const filteredCommunities = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return sortedCommunities;
+    return sortedCommunities.filter((community) =>
+      [community.name, community.description, community.category, community.city, community.state]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    );
+  }, [sortedCommunities, search]);
+
+  const directUnread = conversations.reduce((total, item) => total + (item.unreadCount || 0), 0);
+  const communityUnread = communities.reduce((total, item) => total + (item.unreadCount || 0), 0);
+  const unreadTotal = directUnread + communityUnread;
+  const listLoading =
+    (conversationsLoading || communitiesLoading) && !conversations.length && !communities.length;
   const otherUserId = activeProfile?.userId || activeConversation?.profile?.userId;
   const isOtherOnline = otherUserId ? isUserOnline(otherUserId) || Boolean(activeProfile?.isOnline) : false;
   const dateGroups = useMemo(() => {
@@ -596,17 +748,18 @@ export default function MessagesPage() {
 
   return (
     <div className="space-y-4">
-      <div className={cn(activeId && 'hidden lg:block')}>
+      <div className={cn('space-y-4', hasActiveChat && 'hidden lg:block')}>
+        <SectionNav items={matchSections} label="Matches sections" />
         <PageHeader
-          eyebrow="Private conversations"
-          title="Messages"
-          description="Only people you have matched with can message you. Take your time, be kind, and keep personal details private until you trust someone."
+          eyebrow="Your inbox"
+          title="Chats"
+          description="Community rooms, your matches and Spark — all in one place. Only people you have matched with can DM you."
           actions={
             <Button
               variant="outline"
               icon={RefreshCw}
-              onClick={() => loadConversations({ silent: false })}
-              loading={conversationsLoading}
+              onClick={refreshInbox}
+              loading={conversationsLoading || communitiesLoading}
               className="hidden sm:inline-flex"
             >
               Refresh
@@ -618,21 +771,21 @@ export default function MessagesPage() {
       <div className="overflow-hidden rounded-3xl border border-ink/[0.06] bg-white shadow-card">
         <div
           className={cn(
-            'grid min-h-[520px] lg:h-[calc(100dvh-238px)] lg:min-h-0 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]',
-            activeId && 'h-[calc(100dvh-165px)]'
+            'grid min-h-[520px] lg:h-[calc(100dvh-320px)] lg:min-h-0 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]',
+            hasActiveChat && 'h-[calc(100dvh-165px)]'
           )}
         >
           <aside
             className={cn(
               'flex min-h-0 flex-col border-r border-ink/[0.06]',
-              activeId ? 'hidden lg:flex' : 'flex'
+              hasActiveChat ? 'hidden lg:flex' : 'flex'
             )}
           >
             <div className="border-b border-ink/[0.06] px-4 py-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink/35">
-                    Conversations
+                    Chats
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink/45">
                     {unreadTotal ? `${pluralize(unreadTotal, 'unread message')}` : 'You are all caught up'}
@@ -645,9 +798,9 @@ export default function MessagesPage() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search your matches"
+                  placeholder="Search chats and communities"
                   className="field py-2.5 pl-9 pr-9 text-xs"
-                  aria-label="Search conversations"
+                  aria-label="Search chats and communities"
                 />
                 {search ? (
                   <button
@@ -663,108 +816,212 @@ export default function MessagesPage() {
             </div>
 
             <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
-              {conversationsLoading ? (
+              {listLoading ? (
                 <div className="p-3">
-                  <ListSkeleton rows={5} />
-                </div>
-              ) : filteredConversations.length ? (
-                <div className="p-2">
-                  {filteredConversations.map((conversation) => {
-                    const profile = conversation.profile;
-                    const active = conversation.id === activeId;
-                    const last = conversation.lastMessage;
-                    return (
-                      <button
-                        key={conversation.id}
-                        type="button"
-                        onClick={() => openConversation(conversation)}
-                        className={cn(
-                          'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition',
-                          active ? 'bg-royal-50' : 'hover:bg-mist'
-                        )}
-                      >
-                        <Avatar
-                          src={profile?.photo}
-                          name={profile?.firstName}
-                          size="lg"
-                          online={profile?.isOnline}
-                          className="shrink-0"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="flex min-w-0 items-center gap-1.5">
-                              <span className="truncate text-[13px] font-bold text-ink">
-                                {profile?.firstName || 'MMK member'}
-                                {profile?.age ? <span className="font-medium text-ink/35">, {profile.age}</span> : null}
-                              </span>
-                              {conversation.streak?.active ? (
-                                <span
-                                  className={cn(
-                                    'inline-flex shrink-0 items-center gap-0.5 rounded-full bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-orange-600',
-                                    conversation.streak.atRisk && 'animate-pulse-soft'
-                                  )}
-                                  title={`${conversation.streak.current}-day streak. Longest: ${conversation.streak.longest} days.`}
-                                >
-                                  <Flame size={10} />
-                                  {conversation.streak.current}
-                                </span>
-                              ) : null}
-                            </span>
-                            <span className="shrink-0 text-[9px] font-semibold text-ink/30">
-                              {formatRelative(conversation.updatedAt)}
-                            </span>
-                          </span>
-                          <span className="mt-0.5 flex items-center justify-between gap-2">
-                            <span
-                              className={cn(
-                                'flex min-w-0 items-center gap-1 truncate text-[11px]',
-                                conversation.unreadCount ? 'font-semibold text-ink/65' : 'text-ink/40'
-                              )}
-                            >
-                              {last?.isMine ? <span className="shrink-0 text-ink/30">You:</span> : null}
-                              {isImageType(last?.type) ? (
-                                <>
-                                  <ImageIcon size={11} className="shrink-0" />
-                                  <span className="truncate">Photo</span>
-                                </>
-                              ) : (
-                                <span className="truncate">{last?.text || 'Say hello — your match is waiting.'}</span>
-                              )}
-                            </span>
-                            {conversation.unreadCount ? (
-                              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-royal-600 px-1.5 text-[9px] font-bold text-white">
-                                {conversation.unreadCount > 9 ? '9+' : conversation.unreadCount}
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
+                  <ListSkeleton rows={6} />
                 </div>
               ) : (
-                <EmptyState
-                  icon={search ? Search : MessageCircle}
-                  tone="royal"
-                  title={search ? 'No conversation found' : 'No conversations yet'}
-                  description={
-                    search
-                      ? 'Try a different name or city. Only your active matches appear here.'
-                      : 'When you match with someone, you can start a private conversation here.'
-                  }
-                  action={
-                    search ? (
-                      <Button variant="outline" onClick={() => setSearch('')}>
-                        Clear search
-                      </Button>
+                <div className="p-2">
+                  <button
+                    type="button"
+                    onClick={openAi}
+                    className={cn(
+                      'group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border px-3 py-3 text-left transition',
+                      isAiChat
+                        ? 'border-royal-200 bg-royal-50'
+                        : 'border-royal-100 bg-gradient-to-r from-royal-50/80 via-white to-gold-50/60 hover:border-royal-200'
+                    )}
+                  >
+                    <AiAvatar size="lg" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-[13px] font-bold text-ink">Spark</span>
+                          <span className="shrink-0 rounded-full bg-royal-600 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white">
+                            AI
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-white/80 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-royal-600">
+                          Pinned
+                        </span>
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-ink/45">
+                        <Sparkles size={11} className="shrink-0 text-royal-500" />
+                        <span className="truncate">Jokes, games, riddles and good company</span>
+                      </span>
+                    </span>
+                  </button>
+
+                  {filteredCommunities.length ? (
+                    <div className="mt-3">
+                      <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-ink/30">
+                        Community chats
+                      </p>
+                      {filteredCommunities.map((community) => {
+                        const active = community.id === activeCommunityChatId;
+                        const last = community.lastMessage;
+                        const lastAt = last?.at || community.lastActivityAt;
+                        return (
+                          <button
+                            key={community.id}
+                            type="button"
+                            onClick={() => openCommunity(community)}
+                            className={cn(
+                              'group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
+                              active ? 'bg-royal-50' : 'hover:bg-mist'
+                            )}
+                          >
+                            <Avatar
+                              src={community.avatar?.url}
+                              name={community.name}
+                              size="md"
+                              className="shrink-0"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                  <span className="truncate text-[13px] font-bold text-ink">{community.name}</span>
+                                  <UsersRound size={10} className="shrink-0 text-ink/25" />
+                                </span>
+                                <span className="shrink-0 text-[9px] font-semibold text-ink/30">
+                                  {lastAt ? formatRelative(lastAt) : formatRelative(community.createdAt)}
+                                </span>
+                              </span>
+                              <span className="mt-0.5 flex items-center justify-between gap-2">
+                                <span
+                                  className={cn(
+                                    'flex min-w-0 items-center gap-1 truncate text-[11px]',
+                                    community.unreadCount ? 'font-semibold text-ink/65' : 'text-ink/40'
+                                  )}
+                                >
+                                  {String(last?.senderId) === String(user?.id) ? (
+                                    <span className="shrink-0 text-ink/30">You:</span>
+                                  ) : null}
+                                  {isImageType(last?.type) ? (
+                                    <>
+                                      <ImageIcon size={11} className="shrink-0" />
+                                      <span className="truncate">Photo</span>
+                                    </>
+                                  ) : (
+                                    <span className="truncate">{last?.text || 'Say hello in the room'}</span>
+                                  )}
+                                </span>
+                                {community.unreadCount ? (
+                                  <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-royal-600 px-1.5 text-[9px] font-bold text-white">
+                                    {community.unreadCount > 9 ? '9+' : community.unreadCount}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : !search ? (
+                    <div className="mt-3 px-3">
+                      <p className="pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-ink/30">
+                        Community chats
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/communities')}
+                        className="flex w-full items-center gap-2 rounded-xl border border-dashed border-ink/15 px-3 py-2.5 text-left text-[11px] font-semibold text-ink/45 transition hover:border-royal-300 hover:text-royal-700"
+                      >
+                        <UsersRound size={13} /> Find a community room to join
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <div className="mt-3">
+                    <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.16em] text-ink/30">
+                      Direct messages
+                    </p>
+                    {filteredConversations.length ? (
+                      filteredConversations.map((conversation) => {
+                        const profile = conversation.profile;
+                        const active = conversation.id === activeId;
+                        const last = conversation.lastMessage;
+                        return (
+                          <button
+                            key={conversation.id}
+                            type="button"
+                            onClick={() => openConversation(conversation)}
+                            className={cn(
+                              'group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition',
+                              active ? 'bg-royal-50' : 'hover:bg-mist'
+                            )}
+                          >
+                            <Avatar
+                              src={profile?.photo}
+                              name={profile?.firstName}
+                              size="lg"
+                              online={profile?.isOnline}
+                              className="shrink-0"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                  <span className="truncate text-[13px] font-bold text-ink">
+                                    {profile?.firstName || 'EKORA member'}
+                                    {profile?.age ? (
+                                      <span className="font-medium text-ink/35">, {profile.age}</span>
+                                    ) : null}
+                                  </span>
+                                  {conversation.streak?.active ? (
+                                    <span
+                                      className={cn(
+                                        'inline-flex shrink-0 items-center gap-0.5 rounded-full bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-orange-600',
+                                        conversation.streak.atRisk && 'animate-pulse-soft'
+                                      )}
+                                      title={`${conversation.streak.current}-day streak. Longest: ${conversation.streak.longest} days.`}
+                                    >
+                                      <Flame size={10} />
+                                      {conversation.streak.current}
+                                    </span>
+                                  ) : null}
+                                </span>
+                                <span className="shrink-0 text-[9px] font-semibold text-ink/30">
+                                  {formatRelative(conversation.updatedAt)}
+                                </span>
+                              </span>
+                              <span className="mt-0.5 flex items-center justify-between gap-2">
+                                <span
+                                  className={cn(
+                                    'flex min-w-0 items-center gap-1 truncate text-[11px]',
+                                    conversation.unreadCount ? 'font-semibold text-ink/65' : 'text-ink/40'
+                                  )}
+                                >
+                                  {last?.isMine ? <span className="shrink-0 text-ink/30">You:</span> : null}
+                                  {isImageType(last?.type) ? (
+                                    <>
+                                      <ImageIcon size={11} className="shrink-0" />
+                                      <span className="truncate">Photo</span>
+                                    </>
+                                  ) : (
+                                    <span className="truncate">
+                                      {last?.text || 'Say hello — your match is waiting.'}
+                                    </span>
+                                  )}
+                                </span>
+                                {conversation.unreadCount ? (
+                                  <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-royal-600 px-1.5 text-[9px] font-bold text-white">
+                                    {conversation.unreadCount > 9 ? '9+' : conversation.unreadCount}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })
                     ) : (
-                      <Button variant="primary" onClick={() => navigate('/discover')}>
-                        Discover people
-                      </Button>
-                    )
-                  }
-                  className="py-10"
-                />
+                      <p className="px-3 py-3 text-[11px] leading-relaxed text-ink/40">
+                        {search
+                          ? 'No direct messages match that search.'
+                          : 'No conversations yet. Match with someone to start talking.'}
+                      </p>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
 
@@ -776,18 +1033,53 @@ export default function MessagesPage() {
             </div>
           </aside>
 
-          <section className={cn('flex min-h-0 flex-col', !activeId && 'hidden lg:flex')}>
-            {!activeId ? (
+          <section className={cn('flex min-h-0 flex-col overflow-hidden', !hasActiveChat && 'hidden lg:flex')}>
+            {isAiChat ? (
+              <AiChat onBack={() => navigate('/messages')} />
+            ) : activeCommunityChatId ? (
+              activeCommunity ? (
+                <CommunityChat
+                  community={activeCommunity}
+                  embedded
+                  onBack={() => navigate('/messages')}
+                  onCommunityRefresh={loadCommunities}
+                  onMembershipLost={handleCommunityMembershipLost}
+                />
+              ) : communitiesLoading ? (
+                <div className="flex flex-1 items-center justify-center bg-mist/30">
+                  <Loader2 size={22} className="animate-spin text-royal-500" />
+                </div>
+              ) : (
+                <div className="flex flex-1 items-center justify-center bg-mist/30 px-6">
+                  <EmptyState
+                    icon={UsersRound}
+                    tone="gold"
+                    title="This room is out of reach"
+                    description="You may have left this community, or it is no longer available. Your other chats are still here."
+                    action={
+                      <Button variant="outline" onClick={() => navigate('/messages')}>
+                        Back to chats
+                      </Button>
+                    }
+                  />
+                </div>
+              )
+            ) : !activeId ? (
               <div className="flex min-h-[540px] flex-1 items-center justify-center bg-mist/30 px-6">
                 <EmptyState
-                  icon={MessageCircle}
+                  icon={Sparkles}
                   tone="royal"
-                  title="Choose a conversation"
-                  description="Your matches are on the left. Open one to pick up where you left off, or share a photo."
+                  title="Pick a chat or say hi to Spark"
+                  description="Community rooms and your matches live together here. Spark is pinned at the top whenever you want a little chaos."
                   action={
-                    <Button variant="outline" icon={UserRound} onClick={() => navigate('/matches')}>
-                      View your matches
-                    </Button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button variant="primary" icon={Sparkles} onClick={openAi}>
+                        Chat with Spark
+                      </Button>
+                      <Button variant="outline" icon={UserRound} onClick={() => navigate('/matches')}>
+                        Your matches
+                      </Button>
+                    </div>
                   }
                 />
               </div>
@@ -798,7 +1090,7 @@ export default function MessagesPage() {
                     type="button"
                     onClick={() => navigate('/messages')}
                     className="icon-btn h-9 w-9 shrink-0 lg:hidden"
-                    aria-label="Back to conversations"
+                    aria-label="Back to chats"
                   >
                     <ArrowLeft size={18} />
                   </button>
@@ -839,7 +1131,7 @@ export default function MessagesPage() {
                         ) : activeProfile?.lastActiveAt ? (
                           `Active ${formatRelative(activeProfile.lastActiveAt)}`
                         ) : (
-                          'Matched on MMK'
+                          'Matched on EKORA'
                         )}
                       </span>
                     </span>
@@ -1098,6 +1390,27 @@ export default function MessagesPage() {
                 </div>
 
                 <div className="border-t border-ink/[0.06] bg-white px-3 py-3 sm:px-4">
+                  {messaging && !messaging.unlimited ? (
+                    <div
+                      className={cn(
+                        'mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-[10px] font-semibold',
+                        messageLimitReached ? 'bg-rose-50 text-rose-700' : 'bg-royal-50/70 text-royal-700'
+                      )}
+                    >
+                      <span>
+                        {messageLimitReached
+                          ? `Daily message limit reached. Free accounts can send ${messaging.limit} messages per day.`
+                          : `${messaging.remaining} of ${messaging.limit} messages left today on Free`}
+                      </span>
+                      <Link
+                        to="/membership"
+                        className="inline-flex items-center gap-1 font-bold underline underline-offset-2 hover:no-underline"
+                      >
+                        {messageLimitReached ? 'Upgrade for unlimited messaging' : 'Go unlimited'}
+                        <Crown size={10} />
+                      </Link>
+                    </div>
+                  ) : null}
                   <div className="flex items-end gap-2">
                     <input
                       ref={fileRef}
@@ -1117,7 +1430,7 @@ export default function MessagesPage() {
                         challengeModeRef.current = false;
                         fileRef.current?.click();
                       }}
-                      disabled={uploading || sending}
+                      disabled={uploading || sending || messageLimitReached}
                       className="icon-btn h-10 w-10 shrink-0 border border-ink/[0.08] bg-white text-ink/45 hover:text-royal-600 disabled:opacity-50"
                       aria-label="Send a photo"
                       title="Send a photo"
@@ -1137,8 +1450,13 @@ export default function MessagesPage() {
                         }}
                         rows={1}
                         maxLength={2000}
-                        placeholder="Write a thoughtful message…"
-                        className="field max-h-32 min-h-[44px] resize-none py-3 pr-3 text-sm"
+                        disabled={messageLimitReached}
+                        placeholder={
+                          messageLimitReached
+                            ? 'Daily message limit reached — upgrade for unlimited messaging'
+                            : 'Write a thoughtful message…'
+                        }
+                        className="field max-h-32 min-h-[44px] resize-none py-3 pr-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                         aria-label="Message"
                       />
                       <div className="mt-1 flex items-center justify-between px-1">
@@ -1156,7 +1474,7 @@ export default function MessagesPage() {
                       icon={Send}
                       onClick={send}
                       loading={sending}
-                      disabled={!text.trim() || sending || uploading}
+                      disabled={!text.trim() || sending || uploading || messageLimitReached}
                       className="h-10 w-10 shrink-0"
                       aria-label="Send message"
                     />
@@ -1179,7 +1497,8 @@ export default function MessagesPage() {
       >
         <Sparkles size={15} className="mt-0.5 shrink-0 text-gold-600" />
         <p className="text-[10px] leading-relaxed text-gold-800/70">
-          Messaging is only available between active matches. If someone makes you uncomfortable, report and block
+          Messaging is only available between active matches. Free accounts can send up to 5 direct messages per day;
+          Gold and Premium members enjoy unlimited messaging. If someone makes you uncomfortable, report and block
           them — you do not owe anyone a reply.
         </p>
       </div>

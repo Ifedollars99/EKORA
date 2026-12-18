@@ -5,13 +5,12 @@ import Match from '../models/Match.js';
 import Profile from '../models/Profile.js';
 import User from '../models/User.js';
 import { calculateCompatibility } from '../services/compatibilityService.js';
-import { consumeSuperLike } from '../services/membershipService.js';
 import { createNotification, notifyMatchUsers } from '../services/notificationService.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError, asyncHandler } from '../utils/AppError.js';
 import { serializePublicProfile } from '../utils/serializers.js';
 
-const VALID_ACTIONS = ['like', 'superlike', 'pass'];
+const VALID_ACTIONS = ['like', 'pass'];
 
 async function loadTarget(viewerId, targetId) {
   if (String(viewerId) === String(targetId)) {
@@ -113,28 +112,11 @@ export const createLike = asyncHandler(async (req, res) => {
     throw new AppError('You already matched with this person. Unmatch first if you no longer want to connect.', 409, 'ALREADY_MATCHED');
   }
 
-  let userAfterAction = req.user;
-  const needsSuperLikeCharge = type === 'superlike' && existing?.type !== 'superlike';
-  if (needsSuperLikeCharge) {
-    userAfterAction = await consumeSuperLike(req.user);
-  }
-
-  let like;
-  try {
-    like = await Like.findOneAndUpdate(
-      { from: req.user._id, to: targetUser._id },
-      { $set: { type, viewedByRecipient: false } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-  } catch (error) {
-    if (needsSuperLikeCharge) {
-      await User.updateOne(
-        { _id: req.user._id },
-        { $inc: { 'membership.superLikesRemaining': 1 } }
-      );
-    }
-    throw error;
-  }
+  const like = await Like.findOneAndUpdate(
+    { from: req.user._id, to: targetUser._id },
+    { $set: { type, viewedByRecipient: false } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
 
   if (type === 'pass') {
     return res.json({
@@ -143,7 +125,6 @@ export const createLike = asyncHandler(async (req, res) => {
       data: {
         action: 'pass',
         match: false,
-        superLikesRemaining: userAfterAction.membership?.superLikesRemaining,
       },
     });
   }
@@ -151,32 +132,25 @@ export const createLike = asyncHandler(async (req, res) => {
   await createNotification({
     recipient: targetUser._id,
     actor: req.user._id,
-    type: type === 'superlike' ? 'superlike' : 'like',
-    title:
-      type === 'superlike'
-        ? `${viewerProfile?.firstName || 'Someone'} sent you a Super Like`
-        : 'Someone liked your profile',
-    body:
-      type === 'superlike'
-        ? 'A standout connection is waiting in your likes.'
-        : 'Open your likes to see who is interested in getting to know you.',
+    type: 'like',
+    title: 'Someone liked your profile',
+    body: 'Open your likes to see who is interested in getting to know you.',
     link: '/likes',
   });
 
   const reciprocal = await Like.findOne({
     from: targetUser._id,
     to: req.user._id,
-    type: { $in: ['like', 'superlike'] },
+    type: 'like',
   });
 
   if (!reciprocal) {
     return res.status(200).json({
       success: true,
-      message: type === 'superlike' ? 'Super Like sent.' : 'Like sent.',
+      message: 'Like sent.',
       data: {
         action: type,
         match: false,
-        superLikesRemaining: userAfterAction.membership?.superLikesRemaining,
       },
     });
   }
@@ -212,7 +186,6 @@ export const createLike = asyncHandler(async (req, res) => {
         viewerId: req.user._id,
         compatibility,
       }),
-      superLikesRemaining: userAfterAction.membership?.superLikesRemaining,
     },
   });
 });
@@ -227,7 +200,7 @@ export const getReceivedLikes = asyncHandler(async (req, res) => {
 
   const likes = await Like.find({
     to: req.user._id,
-    type: { $in: ['like', 'superlike'] },
+    type: 'like',
     from: { $nin: blockedIds },
   }).sort({ createdAt: -1 });
 
@@ -279,7 +252,6 @@ export const getReceivedLikes = asyncHandler(async (req, res) => {
       meta: {
         total: items.length,
         newCount: items.filter((item) => item.isNew).length,
-        superLikeCount: items.filter((item) => item.type === 'superlike').length,
         note: 'Only real, verified phone numbers can appear here. Never share financial details with a new connection.',
       },
     },
@@ -287,7 +259,7 @@ export const getReceivedLikes = asyncHandler(async (req, res) => {
 });
 
 export const getSentLikes = asyncHandler(async (req, res) => {
-  const likes = await Like.find({ from: req.user._id, type: { $in: ['like', 'superlike'] } })
+  const likes = await Like.find({ from: req.user._id, type: 'like' })
     .sort({ createdAt: -1 })
     .limit(100);
   const toIds = likes.map((like) => like.to);
@@ -324,10 +296,10 @@ export const getLikeCounts = asyncHandler(async (req, res) => {
   // matched with, so the badge intentionally counts matched likes too. Clients
   // that only want untouched likes can use `pending`.
   const [received, pending, matchCount] = await Promise.all([
-    Like.countDocuments({ to: req.user._id, type: { $in: ['like', 'superlike'] } }),
+    Like.countDocuments({ to: req.user._id, type: 'like' }),
     Like.countDocuments({
       to: req.user._id,
-      type: { $in: ['like', 'superlike'] },
+      type: 'like',
       viewedByRecipient: false,
     }),
     Match.countDocuments({ users: req.user._id, status: 'active' }),
@@ -338,7 +310,6 @@ export const getLikeCounts = asyncHandler(async (req, res) => {
       received,
       pending,
       matches: matchCount,
-      superLikesRemaining: req.user.membership?.superLikesRemaining || 0,
     },
   });
 });

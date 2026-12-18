@@ -52,6 +52,8 @@ const communitySchema = new mongoose.Schema(
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     memberCount: { type: Number, default: 1, min: 0 },
     messageCount: { type: Number, default: 0, min: 0 },
+    giftCount: { type: Number, default: 0, min: 0 },
+    giftCoins: { type: Number, default: 0, min: 0 },
     lastMessage: { type: lastMessageSchema, default: null },
     lastActivityAt: { type: Date, default: Date.now, index: true },
     featured: { type: Boolean, default: false },

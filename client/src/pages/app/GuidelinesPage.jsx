@@ -54,12 +54,12 @@ const sections = [
     icon: BadgeCheck,
     title: 'Real people, real profiles',
     intro:
-      'MMK only works when the person on the other side is exactly who they say they are. Authenticity is the first courtesy.',
+      'EKORA only works when the person on the other side is exactly who they say they are. Authenticity is the first courtesy.',
     rules: [
       'Use your own recent photographs. Do not use someone else’s photos, stock images or heavily filtered images that misrepresent you.',
       'Give your real first name, age and location. Date of birth is fixed after onboarding and reviewed by support if it is wrong.',
       'Keep one account per person and one phone number per account. Duplicate or shared accounts may be removed.',
-      'Do not impersonate a public figure, another member or an MMK staff member.',
+      'Do not impersonate a public figure, another member or an EKORA staff member.',
       'If you are a public figure or use a stage name, contact support before creating a profile so we can verify you properly.',
     ],
     note: 'The verified badge means our team has reviewed the member’s phone and submitted identity evidence. It is not a guarantee of character — always use your own judgement.',
@@ -88,13 +88,13 @@ const sections = [
     intro:
       'Your phone number is never shown publicly. Treat your personal information the way you would treat your house keys.',
     rules: [
-      'Never share your MMK OTP, password, BVN, bank details, PIN or full home address with another member.',
-      'MMK staff will never ask for your OTP, password or card PIN inside a chat or by phone.',
+      'Never share your EKORA OTP, password, BVN, bank details, PIN or full home address with another member.',
+      'EKORA staff will never ask for your OTP, password or card PIN inside a chat or by phone.',
       'Be careful with your workplace, daily routine and family details until you have built real trust.',
       'Use the visibility controls in Settings to hide from discovery or hide your online status whenever you need to.',
       'Screenshotting or sharing someone’s private photos or conversations without consent is a serious violation.',
     ],
-    note: 'If someone claims to be from MMK and asks for sensitive information, stop the conversation and report the account immediately.',
+    note: 'If someone claims to be from EKORA and asks for sensitive information, stop the conversation and report the account immediately.',
   },
   {
     id: 'money',
@@ -105,7 +105,7 @@ const sections = [
       'Romance fraud often begins with a small favour and ends with serious loss. A genuine connection will not require your wallet.',
     rules: [
       'Do not ask other members for money, airtime, gift cards, cryptocurrency or financial “help”.',
-      'Do not offer investment opportunities, business deals or “guaranteed returns” on MMK.',
+      'Do not offer investment opportunities, business deals or “guaranteed returns” on EKORA.',
       'Be wary of urgent stories involving hospitals, visas, customs, accidents or blocked accounts.',
       'Never send money to prove your love, secure a visit or unlock a supposed prize.',
       'Report anyone who asks for bank details, card details or a transfer — even if you are unsure.',
@@ -186,7 +186,7 @@ export default function GuidelinesPage() {
       <PageHeader
         eyebrow="Safety is a shared practice"
         title="Community guidelines"
-        description="MMK is a space for intentional Nigerian dating. These guidelines protect the honesty, privacy and dignity of every member — including you."
+        description="EKORA is a space for intentional Nigerian dating. These guidelines protect the honesty, privacy and dignity of every member — including you."
         actions={
           <Button variant="outline" icon={ShieldCheck} onClick={() => navigate('/settings')}>
             Privacy & safety settings
@@ -364,7 +364,7 @@ export default function GuidelinesPage() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-white/75">
               <AlertTriangle size={11} /> Immediate danger
             </span>
-            <h2 className="mt-3 font-display text-2xl font-semibold">MMK is not an emergency service</h2>
+            <h2 className="mt-3 font-display text-2xl font-semibold">EKORA is not an emergency service</h2>
             <p className="mt-2 max-w-md text-[11px] leading-relaxed text-white/65">
               If you are in immediate physical danger, contact the Nigerian Police Force emergency line on{' '}
               <span className="font-bold text-white">112</span> or go to your nearest police station. Reach out to a
@@ -389,7 +389,7 @@ export default function GuidelinesPage() {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-royal-50 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-royal-700">
               <Users size={11} /> Community over everything
             </span>
-            <h2 className="mt-3 font-display text-2xl font-semibold text-ink">Help us keep MMK trustworthy</h2>
+            <h2 className="mt-3 font-display text-2xl font-semibold text-ink">Help us keep EKORA trustworthy</h2>
             <p className="mt-2 text-[11px] leading-relaxed text-ink/50">
               If a profile feels off, a message crosses a line or a photo breaks these standards, tell us. You do not
               need to confront the person or prove anything.
@@ -427,11 +427,11 @@ export default function GuidelinesPage() {
           <Badge tone="gold" size="sm" icon={Sparkles}>
             Thank you
           </Badge>
-          <span className="text-[10px] font-semibold text-ink/45">for helping MMK stay intentional</span>
+          <span className="text-[10px] font-semibold text-ink/45">for helping EKORA stay intentional</span>
         </div>
         <p className="max-w-2xl text-[10px] leading-relaxed text-ink/40">
           These guidelines may evolve as our community grows. Material changes will be communicated in the app. By using
-          MMK, you agree to follow them and to treat every member with dignity.
+          EKORA, you agree to follow them and to treat every member with dignity.
         </p>
       </div>
     </div>

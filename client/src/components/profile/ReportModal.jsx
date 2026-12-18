@@ -61,8 +61,8 @@ export default function ReportModal({
       title="Report a concern"
       description={
         profile?.firstName
-          ? `Tell us what happened with ${profile.firstName}. Reports are confidential and reviewed by the MMK safety team.`
-          : 'Reports are confidential and reviewed by the MMK safety team.'
+          ? `Tell us what happened with ${profile.firstName}. Reports are confidential and reviewed by the EKORA safety team.`
+          : 'Reports are confidential and reviewed by the EKORA safety team.'
       }
       size="md"
       footer={

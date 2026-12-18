@@ -1,10 +1,10 @@
-import { HeartHandshake, ShieldCheck, Smartphone } from 'lucide-react';
+import { HeartHandshake, ShieldAlert, ShieldCheck, Smartphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Logo from '../branding/Logo';
 import { assetUrl } from '../../api/client';
 
 const trustPoints = [
-  { icon: Smartphone, title: 'Phone-verified members', text: 'Every account starts with a Nigerian number and a one-time code.' },
+  { icon: Smartphone, title: 'Phone-verified members', text: 'Every account starts with a verified phone number and a one-time code.' },
   { icon: HeartHandshake, title: 'Intentional by design', text: 'Profiles show what someone is actually looking for.' },
   { icon: ShieldCheck, title: 'Safety is never premium', text: 'Blocking, reporting and moderation are available to everyone.' },
 ];
@@ -24,15 +24,27 @@ export default function AuthLayout({ children }) {
         </div>
 
         <div className="relative z-10 mt-14 max-w-xl">
-          <p className="eyebrow text-gold-300">Intentional connections, made in Nigeria</p>
+          <p className="eyebrow text-gold-300">Intentional connections, wherever you are</p>
           <h1 className="mt-4 font-display text-[52px] font-medium leading-[1.03] tracking-tight xl:text-[62px]">
             Something real
             <span className="block text-gold-300">starts here.</span>
           </h1>
           <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/55">
-            MMK is a calmer, safer way to meet someone who wants what you want. Verified people, thoughtful profiles,
+            EKORA is a calmer, safer way to meet someone who wants what you want. Verified people, thoughtful profiles,
             and no pressure to perform.
           </p>
+
+          <div className="mt-6 flex max-w-md items-start gap-3 rounded-2xl border border-gold-400/25 bg-gold-400/[0.08] px-4 py-3.5">
+            <ShieldAlert size={18} className="mt-0.5 shrink-0 text-gold-300" />
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-gold-200">
+                Adults only · 18+ · Not for kids
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+                EKORA is a dating community for adults. If you are under 18, this space is not for you.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="relative z-10 mt-auto pt-12">
@@ -66,25 +78,26 @@ export default function AuthLayout({ children }) {
         </div>
 
         <div className="relative z-10 mt-8 flex items-center justify-between text-[10px] text-white/25">
-          <span>© {new Date().getFullYear()} MMK Matchmaking</span>
-          <span>Strictly 18+</span>
+          <span>© {new Date().getFullYear()} EKORA</span>
+          <span>18+ only · Not for kids</span>
         </div>
       </div>
 
       <div className="flex min-h-dvh flex-col">
         <div className="flex items-center justify-between px-5 py-5 sm:px-8 lg:hidden">
-          <Link to="/auth" aria-label="MMK home">
+          <Link to="/auth" aria-label="EKORA home">
             <Logo />
           </Link>
           <span className="rounded-full border border-ink/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-ink/40">
-            18+ only
+            18+ · Not for kids
           </span>
         </div>
         <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
           <div className="w-full max-w-[440px]">{children}</div>
         </div>
-        <div className="px-5 pb-6 text-center text-[10px] text-ink/30 sm:px-8">
-          Nigerian mobile numbers only · Safety tools for every member · © {new Date().getFullYear()} MMK
+        <div className="px-5 pb-6 text-center text-[10px] leading-relaxed text-ink/30 sm:px-8">
+          <p>International numbers welcome · Safety tools for every member</p>
+          <p className="mt-1">Adults 18+ only · Not for kids · © {new Date().getFullYear()} EKORA</p>
         </div>
       </div>
     </div>

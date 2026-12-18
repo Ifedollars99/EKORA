@@ -4,7 +4,7 @@ const likeSchema = new mongoose.Schema(
   {
     from: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     to: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    type: { type: String, enum: ['like', 'superlike', 'pass'], required: true },
+    type: { type: String, enum: ['like', 'pass'], required: true },
     viewedByRecipient: { type: Boolean, default: false },
   },
   { timestamps: true }

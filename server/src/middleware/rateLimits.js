@@ -54,6 +54,14 @@ export const messageLimiter = rateLimit({
   message: 'You are sending messages very quickly. Please slow down.',
 });
 
+export const aiLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => String(req.user?._id || req.ip),
+  message: 'Spark needs a tiny breather. Try again in a few seconds.',
+});
+
 export const reportLimiter = rateLimit({
   ...baseOptions,
   windowMs: 60 * 60 * 1000,
@@ -74,4 +82,20 @@ export const streakLimiter = rateLimit({
   limit: 60,
   keyGenerator: (req) => String(req.user?._id || req.ip),
   message: 'You are interacting with streaks very quickly. Please try again later.',
+});
+
+export const purchaseLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => String(req.user?._id || req.ip),
+  message: 'Too many coin purchase attempts. Please wait a little and try again.',
+});
+
+export const giftLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 60 * 60 * 1000,
+  limit: 40,
+  keyGenerator: (req) => String(req.user?._id || req.ip),
+  message: 'You are sending gifts very quickly. Please slow down and make each one count.',
 });

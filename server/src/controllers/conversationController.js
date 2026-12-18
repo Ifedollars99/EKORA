@@ -7,6 +7,7 @@ import Streak from '../models/Streak.js';
 import User from '../models/User.js';
 import { calculateCompatibility } from '../services/compatibilityService.js';
 import { processImage, removeUpload } from '../services/imageService.js';
+import { allowanceAfterSend, assertCanSendMessage, getMessageAllowance } from '../services/membershipService.js';
 import { createNotification } from '../services/notificationService.js';
 import {
   getStreakSummary,
@@ -134,10 +135,13 @@ export const getConversations = asyncHandler(async (req, res) => {
     )
   ).filter(Boolean);
 
+  const messaging = await getMessageAllowance(req.user);
+
   res.json({
     success: true,
     data: {
       conversations: previews,
+      messaging,
       meta: {
         total: previews.length,
         unread: previews.reduce((total, item) => total + item.unreadCount, 0),
@@ -151,9 +155,10 @@ export const getConversation = asyncHandler(async (req, res) => {
     req.user._id,
     req.params.conversationId
   );
-  const [streakState, streak] = await Promise.all([
+  const [streakState, streak, messaging] = await Promise.all([
     Streak.findOne({ conversation: conversation._id }).lean(),
     getStreakSummary(conversation, req.user._id),
+    getMessageAllowance(req.user),
   ]);
   const preview = await conversationPreview(conversation, req.user._id, streakState);
   const compatibility =
@@ -164,6 +169,7 @@ export const getConversation = asyncHandler(async (req, res) => {
     data: {
       conversation: preview,
       streak,
+      messaging,
       profile: serializePublicProfile(otherProfile, otherUser, {
         viewerId: req.user._id,
         compatibility,
@@ -238,6 +244,8 @@ export const sendMessage = asyncHandler(async (req, res) => {
   if (!text) throw new AppError('Write a message before sending.', 422, 'EMPTY_MESSAGE');
   if (text.length > 2000) throw new AppError('Keep messages under 2,000 characters.', 422, 'MESSAGE_TOO_LONG');
 
+  const allowance = await assertCanSendMessage(req.user);
+
   const message = await Message.create({
     conversation: conversation._id,
     sender: req.user._id,
@@ -288,6 +296,7 @@ export const sendMessage = asyncHandler(async (req, res) => {
       message: payload,
       streak: streak?.summary || null,
       milestone: streak?.milestone || null,
+      messaging: allowanceAfterSend(allowance),
     },
   });
 });
@@ -296,6 +305,8 @@ export const sendImageMessage = asyncHandler(async (req, res) => {
   const { conversation, otherId } = await loadConversationContext(req.user._id, req.params.conversationId);
   if (!req.file) throw new AppError('Choose an image to send.', 422, 'IMAGE_REQUIRED');
   if (req.file.size > 8 * 1024 * 1024) throw new AppError('Images must be smaller than 8MB.', 422, 'IMAGE_TOO_LARGE');
+
+  const allowance = await assertCanSendMessage(req.user);
 
   const image = await processImage(req.file.buffer, {
     folder: 'messages',
@@ -360,6 +371,7 @@ export const sendImageMessage = asyncHandler(async (req, res) => {
       message: payload,
       streak: streak?.summary || null,
       milestone: streak?.milestone || null,
+      messaging: allowanceAfterSend(allowance),
     },
   });
 });

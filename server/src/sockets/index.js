@@ -12,7 +12,7 @@ export function createSocketServer(httpServer) {
   const io = new Server(httpServer, {
     path: config.socketPath,
     cors: {
-      origin: config.clientOrigins,
+      origin: config.isProduction ? config.clientOrigins : true,
       methods: ['GET', 'POST'],
     },
     pingTimeout: 25000,

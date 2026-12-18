@@ -1,5 +1,10 @@
 import express from 'express';
 import {
+  createAdminGift,
+  getAdminGiftCatalog,
+  updateAdminGift,
+} from '../controllers/adminGiftController.js';
+import {
   getDashboardStats,
   getUserDetail,
   listPhotos,
@@ -28,5 +33,8 @@ router.patch('/reports/:reportId', updateReport);
 router.get('/photos/queue-count', listPhotoQueueCount);
 router.get('/photos', listPhotos);
 router.patch('/photos/:userId/:photoId', reviewPhoto);
+router.get('/gifts', getAdminGiftCatalog);
+router.post('/gifts', createAdminGift);
+router.patch('/gifts/:giftId', updateAdminGift);
 
 export default router;

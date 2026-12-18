@@ -9,12 +9,15 @@ import {
   Eye,
   EyeOff,
   Flag,
+  Gift,
+  History,
   LogOut,
   LockKeyhole,
   Shield,
   ShieldCheck,
   ShieldOff,
   Trash2,
+  Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageHeader from '../../components/ui/PageHeader';
@@ -33,7 +36,7 @@ import { REPORT_REASONS, REPORT_STATUSES } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
 import { formatDate, formatPhoneDisplay, formatRelative } from '../../utils/format';
 
-const planNames = { free: 'MMK Free', gold: 'MMK Gold', premium: 'MMK Premium' };
+const planNames = { free: 'EKORA Free', gold: 'EKORA Gold', premium: 'EKORA Premium' };
 
 const reportReasonLabel = (value) => REPORT_REASONS.find((item) => item.value === value)?.label || value;
 const reportStatus = (value) => REPORT_STATUSES.find((item) => item.value === value) || REPORT_STATUSES[0];
@@ -172,6 +175,48 @@ export default function SettingsPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(290px,1fr)]">
         <div className="space-y-5">
+          <section className="relative overflow-hidden rounded-[28px] border border-gold-500/20 bg-gradient-to-br from-gold-50 via-white to-white p-5 shadow-card sm:p-6">
+            <span className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-gold-200/40 blur-3xl" />
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-ink text-gold-300">
+                  <Gift size={20} />
+                </span>
+                <div>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-gold-700">Gifts &amp; coins</p>
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-ink">Gift shop</h2>
+                  <p className="mt-1 max-w-lg text-[11px] leading-relaxed text-ink/50">
+                    Send a rose, a crown or a celebration to a match, friend or community — all from your coin wallet.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/gifts"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-xs font-bold text-white transition hover:bg-ink-800"
+              >
+                <Gift size={15} className="text-gold-300" /> Open gift shop
+              </Link>
+            </div>
+            <div className="relative mt-4 grid gap-2 sm:grid-cols-2">
+              <Link
+                to="/gifts/history"
+                className="flex items-center gap-2.5 rounded-2xl border border-ink/[0.06] bg-white px-4 py-3 text-[11px] font-bold text-ink/60 transition hover:border-gold-400/50 hover:text-ink"
+              >
+                <History size={15} className="text-gold-600" />
+                Gift history
+                <ChevronRight size={13} className="ml-auto text-ink/25" />
+              </Link>
+              <Link
+                to="/wallet"
+                className="flex items-center gap-2.5 rounded-2xl border border-ink/[0.06] bg-white px-4 py-3 text-[11px] font-bold text-ink/60 transition hover:border-gold-400/50 hover:text-ink"
+              >
+                <Wallet size={15} className="text-gold-600" />
+                Coin wallet
+                <ChevronRight size={13} className="ml-auto text-ink/25" />
+              </Link>
+            </div>
+          </section>
+
           <section className="card p-5 sm:p-6">
             <div className="flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-royal-50 text-royal-600">
@@ -354,7 +399,7 @@ export default function SettingsPage() {
                     icon={Flag}
                     tone="neutral"
                     title="No reports submitted"
-                    description="If you ever need to flag a profile, photo or message, the report option is available everywhere on MMK."
+                    description="If you ever need to flag a profile, photo or message, the report option is available everywhere on EKORA."
                     className="py-8"
                   />
                 </div>
@@ -468,7 +513,7 @@ export default function SettingsPage() {
           </section>
 
           <p className="px-2 text-center text-[9px] font-medium text-ink/25">
-            MMK Matchmaking · Built for intentional connections in Nigeria
+            EKORA · Built for intentional connections in Nigeria
           </p>
         </aside>
       </div>

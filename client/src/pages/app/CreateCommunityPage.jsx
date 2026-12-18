@@ -596,7 +596,7 @@ export default function CreateCommunityPage() {
             <p className="flex items-start gap-2 text-[10px] leading-relaxed text-royal-900/60">
               <Info size={12} className="mt-0.5 shrink-0" />
               Public community descriptions appear in discovery. Anything you write here should be safe to show to
-              anyone signed in to MMK.
+              anyone signed in to EKORA.
             </p>
           </div>
         </aside>

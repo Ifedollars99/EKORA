@@ -1,14 +1,11 @@
 import mongoose from 'mongoose';
-import { MEMBERSHIP_PLANS } from '../utils/constants.js';
 
 const membershipSchema = new mongoose.Schema(
   {
     plan: { type: String, enum: ['free', 'gold', 'premium'], default: 'free' },
     since: { type: Date, default: Date.now },
     expiresAt: { type: Date, default: null },
-    superLikesRemaining: { type: Number, default: MEMBERSHIP_PLANS.free.superLikesPerDay, min: 0 },
     boostsRemaining: { type: Number, default: 0, min: 0 },
-    lastAllowanceAt: { type: Date, default: Date.now },
     lastBoostAt: { type: Date, default: null },
   },
   { _id: false }
@@ -21,7 +18,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       immutable: true,
-      match: [/^\+234[789][01]\d{8}$/, 'Invalid Nigerian phone number'],
+      match: [/^\+[1-9]\d{6,14}$/, 'Invalid international phone number'],
     },
     role: { type: String, enum: ['user', 'admin'], default: 'user', index: true },
     status: {

@@ -36,6 +36,7 @@ import {
   uploadCommunityCover,
 } from '../controllers/communityController.js';
 import { authenticate, authenticateMedia, requireOnboarding } from '../middleware/auth.js';
+import { getCommunityGifts } from '../controllers/adminGiftController.js';
 import {
   messageLimiter,
   streakLimiter,
@@ -68,6 +69,7 @@ router.post('/:communityId/cover', uploadLimiter, uploadCommunityImage, uploadCo
 router.post('/:communityId/join', joinCommunity);
 router.post('/:communityId/leave', leaveCommunity);
 router.get('/:communityId/stats', getCommunityStats);
+router.get('/:communityId/gifts', getCommunityGifts);
 
 router.get('/:communityId/streak', getCommunityStreak);
 router.patch('/:communityId/streak', updateCommunityStreak);

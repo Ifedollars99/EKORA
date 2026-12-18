@@ -214,7 +214,7 @@ export const requestVerification = asyncHandler(async (req, res) => {
     recipient: req.user._id,
     type: 'verification',
     title: 'Verification request received',
-    body: 'Our team will review your profile. You can keep using MMK while you wait.',
+    body: 'Our team will review your profile. You can keep using EKORA while you wait.',
     link: '/profile',
   });
   res.json({

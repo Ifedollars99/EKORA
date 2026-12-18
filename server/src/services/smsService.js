@@ -4,7 +4,7 @@ import { AppError } from '../utils/AppError.js';
 /**
  * SMS provider abstraction. A real provider is only used when explicitly
  * configured. In development, an explicit mock transport can be enabled.
- * MMK never returns an OTP "sent" response if delivery is not configured.
+ * EKORA never returns an OTP "sent" response if delivery is not configured.
  */
 
 export function smsStatus() {
@@ -88,7 +88,7 @@ async function sendViaAfricasTalking({ phone, message }) {
 }
 
 export async function sendOtpSms({ phone, code, purpose }) {
-  const message = `Your MMK Matchmaking verification code is ${code}. It expires in ${config.otpExpiryMinutes} minutes. Never share this code with anyone.`;
+  const message = `Your EKORA verification code is ${code}. It expires in ${config.otpExpiryMinutes} minutes. Never share this code with anyone.`;
   const status = smsStatus();
 
   if (!status.configured) {

@@ -167,7 +167,7 @@ export default function AdminDashboardPage() {
       label: 'Likes today',
       value: totals.likesToday || 0,
       icon: Heart,
-      detail: 'Likes and Super Likes',
+      detail: 'Likes sent today',
     },
     {
       label: 'Safety actions',
@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
             Today at a glance
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/50">
-            Community health, growth and the moderation work that keeps MMK trustworthy.
+            Community health, growth and the moderation work that keeps EKORA trustworthy.
             {updatedAt ? (
               <span className="ml-1 text-[11px] text-ink/35">Updated {formatTime(updatedAt)}.</span>
             ) : null}

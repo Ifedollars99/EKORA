@@ -76,6 +76,12 @@ export const conversationsApi = {
   unreadCount: () => api.get('/conversations/unread-count').then((res) => res.data.data),
 };
 
+export const aiApi = {
+  chat: () => api.get('/ai/chat').then((res) => res.data.data),
+  send: (message) => api.post('/ai/chat', { message }).then((res) => res.data.data),
+  clear: () => api.delete('/ai/chat').then((res) => res.data.data),
+};
+
 export const communitiesApi = {
   meta: () => api.get('/communities/meta').then((res) => res.data.data),
   list: (params) => api.get('/communities', { params }).then((res) => res.data.data),
@@ -138,6 +144,8 @@ export const communitiesApi = {
     api.delete(`/communities/invitations/${invitationId}`).then((res) => res.data),
   inviteCandidates: (communityId, params) =>
     api.get(`/communities/${communityId}/invite-candidates`, { params }).then((res) => res.data.data),
+  gifts: (communityId, params) =>
+    api.get(`/communities/${communityId}/gifts`, { params }).then((res) => res.data.data),
   messages: (communityId, params) =>
     api.get(`/communities/${communityId}/messages`, { params }).then((res) => res.data.data),
   sendMessage: (communityId, text) =>
@@ -182,6 +190,27 @@ export const notificationsApi = {
   markAllRead: () => api.patch('/notifications/read-all').then((res) => res.data),
 };
 
+export const walletApi = {
+  overview: () => api.get('/wallet').then((res) => res.data.data),
+  transactions: (params) => api.get('/wallet/transactions', { params }).then((res) => res.data.data),
+  purchases: (params) => api.get('/wallet/purchases', { params }).then((res) => res.data.data),
+  createPurchase: (packageKey) =>
+    api.post('/wallet/purchases', { packageKey }).then((res) => res.data.data),
+  verifyPurchase: (reference) =>
+    api.get(`/wallet/purchases/${reference}/verify`).then((res) => res.data.data),
+  completeSandbox: (reference) =>
+    api.post(`/wallet/purchases/${reference}/sandbox-complete`).then((res) => res.data.data),
+};
+
+export const giftsApi = {
+  catalog: () => api.get('/gifts/catalog').then((res) => res.data.data),
+  recipients: (params) => api.get('/gifts/recipients', { params }).then((res) => res.data.data),
+  summary: () => api.get('/gifts/summary').then((res) => res.data.data),
+  sent: (params) => api.get('/gifts/sent', { params }).then((res) => res.data.data),
+  received: (params) => api.get('/gifts/received', { params }).then((res) => res.data.data),
+  send: (payload) => api.post('/gifts', payload).then((res) => res.data.data),
+};
+
 export const blocksApi = {
   list: () => api.get('/blocks').then((res) => res.data.data),
   block: (userId, reason) => api.post(`/blocks/${userId}`, { reason }).then((res) => res.data),
@@ -221,4 +250,8 @@ export const adminApi = {
   photoQueueCount: () => api.get('/admin/photos/queue-count').then((res) => res.data.data),
   reviewPhoto: (userId, photoId, status) =>
     api.patch(`/admin/photos/${userId}/${photoId}`, { status }).then((res) => res.data),
+  gifts: () => api.get('/admin/gifts').then((res) => res.data.data),
+  createGift: (payload) => api.post('/admin/gifts', payload).then((res) => res.data),
+  updateGift: (giftId, payload) =>
+    api.patch(`/admin/gifts/${giftId}`, payload).then((res) => res.data),
 };

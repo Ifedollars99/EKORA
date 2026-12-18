@@ -55,7 +55,7 @@ import {
 import { apiErrorMessage, apiErrorCode, fieldErrors } from '../../utils/errors';
 import { cn } from '../../utils/cn';
 
-const DRAFT_KEY = 'mmk_onboarding_draft';
+const DRAFT_KEY = 'ekora_onboarding_draft';
 
 const initialData = {
   firstName: '',
@@ -69,7 +69,7 @@ const initialData = {
   religion: 'prefer-not-say',
   maritalStatus: '',
   heightCm: '',
-  relationshipIntent: '',
+  relationshipIntents: [],
   interests: [],
   bio: '',
   lifestyle: {
@@ -123,7 +123,7 @@ const steps = [
     key: 'preferences',
     short: 'Preferences',
     title: 'Who you’d like to meet',
-    subtitle: 'A little guidance helps MMK bring more of the right people your way.',
+    subtitle: 'A little guidance helps EKORA bring more of the right people your way.',
     icon: Sparkles,
   },
 ];
@@ -149,6 +149,11 @@ function restoreDraft() {
         lifestyle: { ...initialData.lifestyle, ...(saved.data.lifestyle || {}) },
         preferences: { ...initialData.preferences, ...(saved.data.preferences || {}) },
         interests: Array.isArray(saved.data.interests) ? saved.data.interests : [],
+        relationshipIntents: Array.isArray(saved.data.relationshipIntents)
+          ? saved.data.relationshipIntents
+          : saved.data.relationshipIntent
+            ? [saved.data.relationshipIntent]
+            : [],
       },
       step: Number(saved.step) || 0,
     };
@@ -170,7 +175,7 @@ export default function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [fatalError, setFatalError] = useState('');
   const [registrationToken] = useState(() => sessionStorage.getItem(REGISTRATION_TOKEN_KEY));
-  const [phone] = useState(() => sessionStorage.getItem('mmk_registration_phone') || '');
+  const [phone] = useState(() => sessionStorage.getItem('ekora_registration_phone') || '');
   const cardRef = useRef(null);
   const fileInputRef = useRef(null);
   const photosRef = useRef([]);
@@ -240,7 +245,7 @@ export default function OnboardingPage() {
       if (data.lastName.trim().length < 2) next.lastName = 'Enter your last name.';
       if (!data.dob) next.dob = 'Choose your date of birth.';
       else if (age === null) next.dob = 'Enter a valid date of birth.';
-      else if (age < 18) next.dob = 'You must be at least 18 to join MMK.';
+      else if (age < 18) next.dob = 'You must be at least 18 to join EKORA.';
       else if (age > 100) next.dob = 'Enter a valid date of birth.';
       if (!data.gender) next.gender = 'Choose the option that describes you.';
     }
@@ -255,7 +260,9 @@ export default function OnboardingPage() {
       }
     }
     if (index === 2) {
-      if (!data.relationshipIntent) next.relationshipIntent = 'Choose what you are looking for.';
+      if (!data.relationshipIntents.length) {
+        next.relationshipIntents = 'Choose at least one option. You can select as many as you like.';
+      }
       if (!data.interests.length) next.interests = 'Choose at least one interest.';
       if (data.bio.trim().length < 30) next.bio = 'Write at least 30 characters about yourself.';
       if (data.bio.trim().length > 600) next.bio = 'Keep your bio under 600 characters.';
@@ -360,11 +367,11 @@ export default function OnboardingPage() {
       'education',
       'religion',
       'maritalStatus',
-      'relationshipIntent',
       'bio',
     ];
     fields.forEach((field) => formData.append(field, data[field]));
     if (data.heightCm) formData.append('heightCm', data.heightCm);
+    formData.append('relationshipIntents', JSON.stringify(data.relationshipIntents));
     formData.append('interests', JSON.stringify(data.interests));
     formData.append('lifestyle', JSON.stringify(data.lifestyle));
     formData.append('preferredAgeMin', data.preferences.ageMin);
@@ -394,10 +401,10 @@ export default function OnboardingPage() {
       const { accessToken, user } = response.data;
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(REGISTRATION_TOKEN_KEY);
-      sessionStorage.removeItem('mmk_registration_phone');
+      sessionStorage.removeItem('ekora_registration_phone');
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
       login(accessToken, user);
-      toast.success(response.message || 'Your MMK profile is ready.');
+      toast.success(response.message || 'Your EKORA profile is ready.');
       navigate('/discover', { replace: true });
     } catch (error) {
       const code = apiErrorCode(error);
@@ -417,7 +424,7 @@ export default function OnboardingPage() {
         setStep(0);
       } else if (mapped.state || mapped.city || mapped.occupation || mapped.education) {
         setStep(1);
-      } else if (mapped.interests || mapped.bio || mapped.relationshipIntent) {
+      } else if (mapped.interests || mapped.bio || mapped.relationshipIntents || mapped.relationshipIntent) {
         setStep(2);
       }
       toast.error(apiErrorMessage(error));
@@ -606,7 +613,7 @@ export default function OnboardingPage() {
                                 </div>
                               ) : (
                                 <div className="flex items-center gap-2 rounded-2xl bg-mist px-3.5 py-2.5 text-xs text-ink/40">
-                                  <ShieldCheck size={15} /> MMK is strictly 18+
+                                  <ShieldCheck size={15} /> EKORA is strictly 18+
                                 </div>
                               )}
                             </div>
@@ -770,16 +777,27 @@ export default function OnboardingPage() {
 
                       {step === 2 ? (
                         <div className="space-y-5 animate-fade-in">
-                          <Field label="What are you looking for?" error={errors.relationshipIntent} required>
+                          <Field
+                            label="What are you looking for?"
+                            error={errors.relationshipIntents}
+                            hint="Select all that apply. At least one is required."
+                            required
+                          >
                             <div className="grid gap-3 sm:grid-cols-2">
                               {INTENTIONS.map((option) => {
                                 const Icon = intentionIcon[option.value] || Heart;
-                                const active = data.relationshipIntent === option.value;
+                                const active = data.relationshipIntents.includes(option.value);
                                 return (
                                   <button
                                     key={option.value}
                                     type="button"
-                                    onClick={() => setField('relationshipIntent', option.value)}
+                                    aria-pressed={active}
+                                    onClick={() => {
+                                      const next = active
+                                        ? data.relationshipIntents.filter((item) => item !== option.value)
+                                        : [...data.relationshipIntents, option.value];
+                                      setField('relationshipIntents', next);
+                                    }}
                                     className={cn(
                                       'rounded-2xl border p-4 text-left transition',
                                       active
@@ -1103,8 +1121,14 @@ export default function OnboardingPage() {
                                   {[data.city, data.state].filter(Boolean).join(', ') || 'Your location'}
                                 </p>
                                 <p className="mt-0.5 truncate text-[11px] text-ink/45">
-                                  {INTENTIONS.find((item) => item.value === data.relationshipIntent)?.label ||
-                                    'Your relationship goal'}
+                                  {data.relationshipIntents.length
+                                    ? data.relationshipIntents
+                                        .map(
+                                          (value) =>
+                                            INTENTIONS.find((item) => item.value === value)?.label || value
+                                        )
+                                        .join(', ')
+                                    : 'Your relationship goals'}
                                 </p>
                               </div>
                             </div>

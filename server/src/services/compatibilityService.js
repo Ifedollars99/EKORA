@@ -1,3 +1,5 @@
+import { profileIntentions } from '../utils/intentions.js';
+
 const SERIOUS_INTENTIONS = new Set(['marriage', 'long-term', 'serious-dating']);
 
 const ageWithin = (age, prefs) => {
@@ -48,11 +50,15 @@ export function calculateCompatibility(viewer, viewerProfile, candidate, candida
     ? Math.min(20, Math.round(sharedInterests.length * 4 + interestRatio * 4))
     : 0;
 
-  const sameIntent = viewerProfile.relationshipIntent === candidateProfile.relationshipIntent;
+  const viewerIntents = profileIntentions(viewerProfile);
+  const candidateIntents = profileIntentions(candidateProfile);
+  const sharedIntents = overlap(viewerIntents, candidateIntents);
   const bothSerious =
-    SERIOUS_INTENTIONS.has(viewerProfile.relationshipIntent) && SERIOUS_INTENTIONS.has(candidateProfile.relationshipIntent);
-  const intentPreferred = includesOrEmpty(viewerPrefs.intentions, candidateProfile.relationshipIntent);
-  const intentionsScore = sameIntent ? 15 : bothSerious ? 11 : intentPreferred ? 7 : 2;
+    viewerIntents.some((intent) => SERIOUS_INTENTIONS.has(intent)) &&
+    candidateIntents.some((intent) => SERIOUS_INTENTIONS.has(intent));
+  const intentPreferred =
+    !viewerPrefs.intentions?.length || candidateIntents.some((intent) => viewerPrefs.intentions.includes(intent));
+  const intentionsScore = sharedIntents.length ? 15 : bothSerious ? 11 : intentPreferred ? 7 : 2;
 
   const viewerWantsCandidate = genderWanted(viewerPrefs.gender, candidateProfile.gender);
   const candidateWantsViewer = genderWanted(candidatePrefs.gender, viewerProfile.gender);
@@ -128,6 +134,7 @@ export function candidateMatchesViewerPreferences(viewerProfile, candidateProfil
     includesOrEmpty(prefs.cities, candidateProfile.city) &&
     includesOrEmpty(prefs.religions, candidateProfile.religion) &&
     includesOrEmpty(prefs.education, candidateProfile.education) &&
-    includesOrEmpty(prefs.intentions, candidateProfile.relationshipIntent)
+    (!prefs.intentions?.length ||
+      profileIntentions(candidateProfile).some((intent) => prefs.intentions.includes(intent)))
   );
 }

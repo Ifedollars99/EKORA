@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Compass, HeartHandshake, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Compass, HeartHandshake, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Logo from '../components/branding/Logo';
 import Button from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 const memberLinks = [
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/matches', label: 'Matches', icon: HeartHandshake },
-  { to: '/messages', label: 'Messages', icon: MessageCircle },
+  { to: '/profile', label: 'My profile', icon: UserRound },
   { to: '/guidelines', label: 'Community guidelines', icon: ShieldCheck },
 ];
 
@@ -27,7 +27,7 @@ export default function NotFoundPage() {
       <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-royal-100/50 blur-3xl" />
 
       <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6 lg:px-8">
-        <Link to={home} aria-label="MMK Matchmaking home">
+        <Link to={home} aria-label="EKORA home">
           <Logo />
         </Link>
         <span className="hidden items-center gap-1.5 rounded-full border border-ink/10 bg-white/70 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-ink/40 backdrop-blur sm:inline-flex">
@@ -103,7 +103,7 @@ export default function NotFoundPage() {
                   {[
                     {
                       title: 'Real people only',
-                      body: 'Every member verifies a Nigerian phone number before joining. Your number is never public.',
+                      body: 'Every member verifies a phone number before joining. Your number is never public.',
                     },
                     {
                       title: 'Move at your pace',
@@ -127,7 +127,7 @@ export default function NotFoundPage() {
                 </div>
                 <div className="mt-6 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-3">
                   <div>
-                    <p className="text-[10px] font-bold text-white/75">MMK Matchmaking</p>
+                    <p className="text-[10px] font-bold text-white/75">EKORA</p>
                     <p className="text-[9px] text-white/35">Intentional Nigerian dating</p>
                   </div>
                   <span className="rounded-full bg-gold-500 px-2.5 py-1 text-[8px] font-bold uppercase tracking-wider text-ink">
@@ -142,7 +142,7 @@ export default function NotFoundPage() {
 
       <footer className="relative mx-auto w-full max-w-6xl px-4 pb-8 text-center sm:px-6 lg:px-8">
         <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink/25">
-          MMK Matchmaking · Made for meaningful connection in Nigeria
+          EKORA · Made for meaningful connection in Nigeria
         </p>
       </footer>
     </div>

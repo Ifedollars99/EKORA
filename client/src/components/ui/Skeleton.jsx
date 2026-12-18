@@ -30,6 +30,33 @@ export function ProfileGridSkeleton({ count = 6 }) {
   );
 }
 
+export function DeckSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-[400px]">
+      <div className="relative h-[clamp(420px,64vh,560px)]">
+        <div className="absolute inset-0 translate-y-7 scale-90 rounded-[30px] border border-ink/[0.05] bg-white/70" />
+        <div className="absolute inset-0 translate-y-3.5 scale-95 rounded-[30px] border border-ink/[0.05] bg-white" />
+        <div className="absolute inset-0 overflow-hidden rounded-[30px] border border-ink/[0.06] bg-white shadow-card">
+          <Skeleton className="h-full w-full rounded-none" />
+          <div className="absolute inset-x-0 bottom-0 space-y-3 p-5">
+            <Skeleton className="h-7 w-24 rounded-full bg-white/40" />
+            <Skeleton className="h-9 w-2/3 bg-white/40" />
+            <Skeleton className="h-3 w-1/2 bg-white/40" />
+          </div>
+        </div>
+      </div>
+      <div className="mt-10 flex items-center justify-center gap-5 sm:mt-12 sm:gap-6">
+        <Skeleton className="h-14 w-14 rounded-full sm:h-16 sm:w-16" />
+        <Skeleton className="h-14 w-14 rounded-full sm:h-16 sm:w-16" />
+        <Skeleton className="h-16 w-16 rounded-full sm:h-[70px] sm:w-[70px]" />
+      </div>
+      <div className="mx-auto mt-4 h-3 w-52">
+        <Skeleton className="h-full w-full rounded-full" />
+      </div>
+    </div>
+  );
+}
+
 export function ListSkeleton({ rows = 5 }) {
   return (
     <div className="space-y-3">

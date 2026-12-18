@@ -137,7 +137,7 @@ function RequestCard({ request, onDecide, busy }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="text-[13px] font-bold text-ink">
-              {person?.firstName || 'MMK member'}
+              {person?.firstName || 'EKORA member'}
               {person?.lastInitial ? ` ${person.lastInitial}.` : ''}
             </h3>
             {person?.verification === 'verified' ? (
@@ -1366,7 +1366,7 @@ export default function ManageCommunityPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-[13px] font-bold text-ink">
-                          {person?.firstName || 'MMK member'}
+                          {person?.firstName || 'EKORA member'}
                           {person?.lastInitial ? ` ${person.lastInitial}.` : ''}
                         </p>
                         <Badge tone="gold" size="sm">

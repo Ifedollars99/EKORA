@@ -15,7 +15,6 @@ const VerifyPage = lazy(() => import('./pages/auth/VerifyPage'));
 const OnboardingPage = lazy(() => import('./pages/onboarding/OnboardingPage'));
 
 const DiscoverPage = lazy(() => import('./pages/app/DiscoverPage'));
-const StoriesPage = lazy(() => import('./pages/app/StoriesPage'));
 const MatchesPage = lazy(() => import('./pages/app/MatchesPage'));
 const LikesPage = lazy(() => import('./pages/app/LikesPage'));
 const MessagesPage = lazy(() => import('./pages/app/MessagesPage'));
@@ -29,11 +28,15 @@ const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
 const MembershipPage = lazy(() => import('./pages/app/MembershipPage'));
 const GuidelinesPage = lazy(() => import('./pages/app/GuidelinesPage'));
 const NotificationsPage = lazy(() => import('./pages/app/NotificationsPage'));
+const GiftShopPage = lazy(() => import('./pages/app/GiftShopPage'));
+const GiftHistoryPage = lazy(() => import('./pages/app/GiftHistoryPage'));
+const WalletPage = lazy(() => import('./pages/app/WalletPage'));
 
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
 const AdminPhotosPage = lazy(() => import('./pages/admin/AdminPhotosPage'));
+const AdminGiftsPage = lazy(() => import('./pages/admin/AdminGiftsPage'));
 
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -47,11 +50,16 @@ function ScrollToTop() {
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
-  if (loading) return <PageLoader label="Opening MMK" />;
+  if (loading) return <PageLoader label="Opening EKORA" />;
   if (!user) return <Navigate to="/auth" replace />;
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
   if (!user.onboardingComplete) return <Navigate to="/onboarding" replace />;
   return <Navigate to="/discover" replace />;
+}
+
+function StoriesRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/profile${search}`} replace />;
 }
 
 function OnboardingGate() {
@@ -67,7 +75,7 @@ function OnboardingGate() {
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<PageLoader label="Loading MMK" />}>
+    <Suspense fallback={<PageLoader label="Loading EKORA" />}>
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route
@@ -96,10 +104,11 @@ function AppRoutes() {
           }
         >
           <Route path="/discover" element={<DiscoverPage />} />
-          <Route path="/stories" element={<StoriesPage />} />
+          <Route path="/stories" element={<StoriesRedirect />} />
           <Route path="/matches" element={<MatchesPage />} />
           <Route path="/likes" element={<LikesPage />} />
           <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/messages/community/:communityId" element={<MessagesPage />} />
           <Route path="/messages/:conversationId" element={<MessagesPage />} />
           <Route path="/communities" element={<CommunitiesPage />} />
           <Route path="/communities/new" element={<CreateCommunityPage />} />
@@ -111,6 +120,9 @@ function AppRoutes() {
           <Route path="/membership" element={<MembershipPage />} />
           <Route path="/guidelines" element={<GuidelinesPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/gifts" element={<GiftShopPage />} />
+          <Route path="/gifts/history" element={<GiftHistoryPage />} />
+          <Route path="/wallet" element={<WalletPage />} />
         </Route>
 
         <Route
@@ -125,6 +137,7 @@ function AppRoutes() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="photos" element={<AdminPhotosPage />} />
+          <Route path="gifts" element={<AdminGiftsPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

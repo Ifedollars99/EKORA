@@ -92,7 +92,12 @@ export const getDiscoveryFeed = asyncHandler(async (req, res) => {
   if (filters.city) profileQuery.city = filters.city;
   if (filters.religion) profileQuery.religion = filters.religion;
   if (filters.education) profileQuery.education = filters.education;
-  if (filters.intention) profileQuery.relationshipIntent = filters.intention;
+  if (filters.intention) {
+    profileQuery.$or = [
+      { relationshipIntents: filters.intention },
+      { relationshipIntent: filters.intention },
+    ];
+  }
   if (filters.interests?.length) profileQuery.interests = { $in: filters.interests };
 
   const effectiveGender =

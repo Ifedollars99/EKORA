@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Crown,
   Flame,
+  Gift,
   Info,
   Lock,
   MapPin,
@@ -37,6 +38,8 @@ import CommunityChat from '../../components/communities/CommunityChat';
 import CommunityInviteDialog from '../../components/communities/CommunityInviteDialog';
 import CommunityMemberModal from '../../components/communities/CommunityMemberModal';
 import CommunityCard from '../../components/communities/CommunityCard';
+import CommunityGiftWall from '../../components/gifts/CommunityGiftWall';
+import GiftComposer from '../../components/gifts/GiftComposer';
 import CommunityStreakPanel, {
   CommunityStreakMini,
 } from '../../components/communities/CommunityStreakPanel';
@@ -129,9 +132,10 @@ export default function CommunityDetailPage() {
   const [memberQuery, setMemberQuery] = useState('');
   const [memberRole, setMemberRole] = useState('');
   const [selectedMember, setSelectedMember] = useState(null);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const rawTab = searchParams.get('tab');
-  const tab = ['chat', 'members', 'streak', 'about'].includes(rawTab) ? rawTab : 'chat';
+  const tab = ['chat', 'members', 'streak', 'gifts', 'about'].includes(rawTab) ? rawTab : 'chat';
   const isMember = Boolean(community?.isMember);
 
   const changeTab = useCallback(
@@ -218,8 +222,8 @@ export default function CommunityDetailPage() {
 
   useEffect(() => {
     const onMembership = () => loadCommunity({ silent: true });
-    window.addEventListener('mmk:community-membership', onMembership);
-    return () => window.removeEventListener('mmk:community-membership', onMembership);
+    window.addEventListener('ekora:community-membership', onMembership);
+    return () => window.removeEventListener('ekora:community-membership', onMembership);
   }, [loadCommunity]);
 
   useEffect(() => {
@@ -368,6 +372,14 @@ export default function CommunityDetailPage() {
 
   const heroActions = isMember ? (
     <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="outline"
+        icon={Gift}
+        onClick={() => setComposerOpen(true)}
+        className="border-gold-400/40 bg-gold-500/15 text-gold-100 hover:border-gold-400/60 hover:bg-gold-500/25"
+      >
+        Send gift
+      </Button>
       {canInvite ? (
         <Button
           variant="outline"
@@ -413,7 +425,7 @@ export default function CommunityDetailPage() {
           icon={ShieldOff}
           onClick={() => navigate('/guidelines')}
         >
-          MMK safety guidelines
+          EKORA safety guidelines
         </DropdownItem>
         {!owner ? (
           <DropdownItem icon={ArrowLeft} tone="danger" onClick={() => setLeaveOpen(true)}>
@@ -494,6 +506,9 @@ export default function CommunityDetailPage() {
             </div>
             {isMember ? (
               <div className="flex flex-wrap gap-2 sm:hidden">
+                <Button variant="gold" size="sm" icon={Gift} onClick={() => setComposerOpen(true)}>
+                  Send gift
+                </Button>
                 {canInvite ? (
                   <Button variant="outline" size="sm" icon={UserPlus} onClick={() => setInviteOpen(true)}>
                     Invite
@@ -629,7 +644,7 @@ export default function CommunityDetailPage() {
               <div className="space-y-3 px-5 py-5">
                 {community.isBanned ? (
                   <div className="rounded-2xl bg-red-50 px-4 py-3 text-[11px] leading-relaxed text-red-700">
-                    You are not able to join this community. Contact MMK support if you believe this is a mistake.
+                    You are not able to join this community. Contact EKORA support if you believe this is a mistake.
                   </div>
                 ) : community.invitation ? (
                   <>
@@ -729,6 +744,7 @@ export default function CommunityDetailPage() {
                   icon: Flame,
                   count: community.streak?.current || undefined,
                 },
+                { value: 'gifts', label: 'Gifts', icon: Gift, count: community.giftCount || undefined },
                 { value: 'about', label: 'About & rules', icon: Info },
               ]}
               value={tab}
@@ -898,6 +914,13 @@ export default function CommunityDetailPage() {
             </div>
           ) : null}
 
+          {tab === 'gifts' ? (
+            <CommunityGiftWall
+              community={community}
+              onSendGift={() => setComposerOpen(true)}
+            />
+          ) : null}
+
           {tab === 'members' ? (
             <section className="rounded-3xl border border-ink/[0.06] bg-white p-4 shadow-card sm:p-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -985,7 +1008,7 @@ export default function CommunityDetailPage() {
                           <RoleBadge role={member.role} size="sm" />
                         </span>
                         <span className="mt-1 block truncate text-[10px] text-ink/40">
-                          {[member.city, member.state].filter(Boolean).join(', ') || 'MMK member'}
+                          {[member.city, member.state].filter(Boolean).join(', ') || 'EKORA member'}
                           {member.occupation ? ` · ${member.occupation}` : ''}
                         </span>
                         <span className="mt-2 flex items-center justify-between gap-2 text-[9px] font-semibold text-ink/30">
@@ -1070,7 +1093,7 @@ export default function CommunityDetailPage() {
                   </div>
                   <p className="mt-4 whitespace-pre-line text-[13px] leading-relaxed text-ink/60">
                     {community.rules ||
-                      'The community team has not added extra rules. The MMK safety guidelines still apply to every conversation and photo shared here.'}
+                      'The community team has not added extra rules. The EKORA safety guidelines still apply to every conversation and photo shared here.'}
                   </p>
                 </section>
 
@@ -1146,7 +1169,7 @@ export default function CommunityDetailPage() {
                     <Info size={11} /> Need help?
                   </p>
                   <p className="mt-2 text-[11px] leading-relaxed text-ink/50">
-                    If something in this community feels unsafe, speak to a moderator or review the MMK safety
+                    If something in this community feels unsafe, speak to a moderator or review the EKORA safety
                     guidelines.
                   </p>
                   <Button
@@ -1156,7 +1179,7 @@ export default function CommunityDetailPage() {
                     icon={ShieldCheck}
                     onClick={() => navigate('/guidelines')}
                   >
-                    Read MMK guidelines
+                    Read EKORA guidelines
                   </Button>
                 </section>
               </aside>
@@ -1219,6 +1242,13 @@ export default function CommunityDetailPage() {
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         community={community}
+      />
+
+      <GiftComposer
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        community={community}
+        onSent={() => loadCommunity({ silent: true })}
       />
 
       {selectedMember ? (

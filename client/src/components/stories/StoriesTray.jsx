@@ -107,9 +107,9 @@ export default function StoriesTray({ className, hideHeader = false, initialStor
       if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
       reloadTimer.current = window.setTimeout(() => load(), 350);
     };
-    window.addEventListener('mmk:story-activity', onActivity);
+    window.addEventListener('ekora:story-activity', onActivity);
     return () => {
-      window.removeEventListener('mmk:story-activity', onActivity);
+      window.removeEventListener('ekora:story-activity', onActivity);
       if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
     };
   }, [load]);
@@ -241,7 +241,7 @@ export default function StoriesTray({ className, hideHeader = false, initialStor
               {(tray.groups || []).map((group, index) => (
                 <StoryTile
                   key={group.owner?.id || index}
-                  label={group.owner?.firstName || 'MMK member'}
+                  label={group.owner?.firstName || 'EKORA member'}
                   sublabel={
                     group.hasUnseen
                       ? `${group.stories.length} new`

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Bell, Camera, Flame, Heart, MessageCircle, ShieldAlert, Sparkles, Star, BadgeCheck, UsersRound } from 'lucide-react';
+import { Bell, Camera, Flame, Gift, Heart, MessageCircle, ShieldAlert, Sparkles, BadgeCheck, UsersRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { communitiesApi, conversationsApi, likesApi, matchesApi, notificationsApi } from '../api';
+import { communitiesApi, conversationsApi, likesApi, matchesApi, notificationsApi, walletApi } from '../api';
 import { useAuth } from './AuthContext';
 import { useSocket } from './SocketContext';
 
@@ -10,7 +10,6 @@ const AppDataContext = createContext(null);
 
 const notificationIcon = (type) => {
   if (type === 'like') return Heart;
-  if (type === 'superlike') return Star;
   if (type === 'match') return Sparkles;
   if (type === 'message') return MessageCircle;
   if (type === 'verification') return BadgeCheck;
@@ -18,6 +17,7 @@ const notificationIcon = (type) => {
   if (type === 'community') return UsersRound;
   if (type === 'story') return Camera;
   if (type === 'streak') return Flame;
+  if (type === 'gift') return Gift;
   return Bell;
 };
 
@@ -60,7 +60,6 @@ export function AppDataProvider({ children }) {
     matches: 0,
     messages: 0,
     notifications: 0,
-    superLikesRemaining: 0,
     boostsRemaining: 0,
     communityUnread: 0,
     communityInvitations: 0,
@@ -69,6 +68,8 @@ export function AppDataProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [walletData, setWalletData] = useState(null);
+  const [walletLoading, setWalletLoading] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [activeCommunityId, setActiveCommunityId] = useState(null);
   const activeConversationRef = useRef(null);
@@ -95,7 +96,6 @@ export function AppDataProvider({ children }) {
       const next = { ...current };
       if (results[0].status === 'fulfilled') {
         next.likesReceived = results[0].value.received || 0;
-        next.superLikesRemaining = results[0].value.superLikesRemaining || 0;
       }
       if (results[1].status === 'fulfilled') next.matches = results[1].value.matches || 0;
       if (results[2].status === 'fulfilled') next.messages = results[2].value.unread || 0;
@@ -145,6 +145,31 @@ export function AppDataProvider({ children }) {
     }
   }, []);
 
+  const refreshWallet = useCallback(async () => {
+    if (!user || user.role === 'admin' || !user.onboardingComplete) {
+      setWalletData(null);
+      return null;
+    }
+    setWalletLoading(true);
+    try {
+      const data = await walletApi.overview();
+      setWalletData(data);
+      return data;
+    } catch {
+      return null;
+    } finally {
+      setWalletLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || user.role === 'admin' || !user.onboardingComplete) {
+      setWalletData(null);
+      return;
+    }
+    refreshWallet();
+  }, [user?.id, user?.role, user?.onboardingComplete, refreshWallet]);
+
   useEffect(() => {
     if (!user || user.role === 'admin' || !user.onboardingComplete) {
       setNotifications([]);
@@ -178,15 +203,17 @@ export function AppDataProvider({ children }) {
       });
       setCounts((current) => {
         const next = { ...current, notifications: current.notifications + 1 };
-        if (notification.type === 'like' || notification.type === 'superlike') next.likesReceived += 1;
+        if (notification.type === 'like') next.likesReceived += 1;
         return next;
       });
-      showNotificationToast(notification, navigate);
+      // Gift notifications also arrive as a dedicated, animated socket event.
+      // The celebration is the presentation; a second toast would be noise.
+      if (notification.type !== 'gift') showNotificationToast(notification, navigate);
     };
 
     const onMessage = (message) => {
       if (!message?.id || String(message.sender) === String(user.id)) return;
-      window.dispatchEvent(new CustomEvent('mmk:conversation-activity', { detail: message }));
+      window.dispatchEvent(new CustomEvent('ekora:conversation-activity', { detail: message }));
       if (String(message.conversationId) !== String(activeConversationRef.current)) {
         setCounts((current) => ({ ...current, messages: current.messages + 1 }));
       }
@@ -194,7 +221,7 @@ export function AppDataProvider({ children }) {
 
     const onMatch = (payload) => {
       setCounts((current) => ({ ...current, matches: current.matches + 1 }));
-      window.dispatchEvent(new CustomEvent('mmk:match-created', { detail: payload }));
+      window.dispatchEvent(new CustomEvent('ekora:match-created', { detail: payload }));
       const name = payload?.profile?.firstName || 'someone';
       toast.success(`It’s a match with ${name}. Start the conversation when you’re ready.`, {
         duration: 5000,
@@ -204,7 +231,7 @@ export function AppDataProvider({ children }) {
 
     const onRelationshipRemoved = () => {
       refreshCounts();
-      window.dispatchEvent(new CustomEvent('mmk:relationship-removed'));
+      window.dispatchEvent(new CustomEvent('ekora:relationship-removed'));
     };
 
     const onRead = () => {
@@ -213,7 +240,7 @@ export function AppDataProvider({ children }) {
 
     const onCommunityMessage = (message) => {
       if (!message?.id || String(message.sender) === String(user.id)) return;
-      window.dispatchEvent(new CustomEvent('mmk:community-activity', { detail: message }));
+      window.dispatchEvent(new CustomEvent('ekora:community-activity', { detail: message }));
       if (String(message.communityId) !== String(activeCommunityRef.current)) {
         setCounts((current) => ({ ...current, communityUnread: current.communityUnread + 1 }));
       }
@@ -221,20 +248,36 @@ export function AppDataProvider({ children }) {
 
     const onCommunityInvitation = () => {
       refreshCounts();
-      window.dispatchEvent(new CustomEvent('mmk:community-invitation'));
+      window.dispatchEvent(new CustomEvent('ekora:community-invitation'));
     };
 
     const onCommunityMembership = (payload) => {
       refreshCounts();
-      window.dispatchEvent(new CustomEvent('mmk:community-membership', { detail: payload }));
+      window.dispatchEvent(new CustomEvent('ekora:community-membership', { detail: payload }));
     };
 
-    const onCommunityRead = () => {
+    const onCommunityRead = (payload) => {
       refreshCounts();
+      window.dispatchEvent(new CustomEvent('ekora:community-read', { detail: payload }));
     };
 
     const onStoryActivity = (payload) => {
-      window.dispatchEvent(new CustomEvent('mmk:story-activity', { detail: payload }));
+      window.dispatchEvent(new CustomEvent('ekora:story-activity', { detail: payload }));
+    };
+
+    const onGiftReceived = (payload) => {
+      if (!payload?.gift) return;
+      refreshWallet();
+      if (payload.gift.community?.id) refreshCounts();
+      window.dispatchEvent(
+        new CustomEvent('ekora:gift-celebration', {
+          detail: { gift: payload.gift, direction: 'received' },
+        })
+      );
+    };
+
+    const onCommunityGift = (payload) => {
+      window.dispatchEvent(new CustomEvent('ekora:community-gift', { detail: payload }));
     };
 
     socket.on('notification:new', onNotification);
@@ -251,6 +294,8 @@ export function AppDataProvider({ children }) {
     socket.on('story:view', onStoryActivity);
     socket.on('story:reaction', onStoryActivity);
     socket.on('story:reply', onStoryActivity);
+    socket.on('gift:received', onGiftReceived);
+    socket.on('community:gift', onCommunityGift);
 
     return () => {
       socket.off('notification:new', onNotification);
@@ -267,8 +312,10 @@ export function AppDataProvider({ children }) {
       socket.off('story:view', onStoryActivity);
       socket.off('story:reaction', onStoryActivity);
       socket.off('story:reply', onStoryActivity);
+      socket.off('gift:received', onGiftReceived);
+      socket.off('community:gift', onCommunityGift);
     };
-  }, [socket, user?.id, navigate, refreshCounts]);
+  }, [socket, user?.id, navigate, refreshCounts, refreshWallet]);
 
   const value = useMemo(
     () => ({
@@ -282,6 +329,11 @@ export function AppDataProvider({ children }) {
       loadNotifications,
       markNotificationRead,
       markAllNotificationsRead,
+      wallet: walletData?.wallet || null,
+      coinMeta: walletData?.coins || null,
+      walletData,
+      walletLoading,
+      refreshWallet,
       activeConversationId,
       setActiveConversationId,
       activeCommunityId,
@@ -296,6 +348,9 @@ export function AppDataProvider({ children }) {
       loadNotifications,
       markNotificationRead,
       markAllNotificationsRead,
+      walletData,
+      walletLoading,
+      refreshWallet,
       activeConversationId,
       activeCommunityId,
     ]

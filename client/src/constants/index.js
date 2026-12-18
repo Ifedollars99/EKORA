@@ -294,7 +294,7 @@ export function communityRoleLabel(value, fallback = 'Member') {
 export const MEMBERSHIP_PLANS = {
   free: {
     key: 'free',
-    name: 'MMK Free',
+    name: 'EKORA Free',
     priceNgn: 0,
     interval: null,
     tagline: 'A meaningful start',
@@ -302,16 +302,16 @@ export const MEMBERSHIP_PLANS = {
     features: [
       'Curated daily matches',
       'Unlimited likes and passes',
-      'Real-time messaging with matches',
+      'Send up to 5 messages per day',
       'Basic discovery filters',
       'Safety, blocking and reporting',
     ],
-    superLikesPerDay: 1,
+    messagesPerDay: 5,
     boostsPerMonth: 0,
   },
   gold: {
     key: 'gold',
-    name: 'MMK Gold',
+    name: 'EKORA Gold',
     priceNgn: 7500,
     interval: 'month',
     tagline: 'For the intentional dater',
@@ -319,30 +319,30 @@ export const MEMBERSHIP_PLANS = {
     features: [
       'Everything in Free',
       'Advanced discovery filters',
-      '5 Super Likes every day',
+      'Unlimited messaging with matches',
       '1 profile boost each month',
       'Gold badge on your profile',
       'Priority in compatible discovery',
     ],
-    superLikesPerDay: 5,
+    messagesPerDay: null,
     boostsPerMonth: 1,
   },
   premium: {
     key: 'premium',
-    name: 'MMK Premium',
+    name: 'EKORA Premium',
     priceNgn: 15000,
     interval: 'month',
-    tagline: 'The complete MMK experience',
-    description: 'The fullest expression of MMK, for members who want every advantage.',
+    tagline: 'The complete EKORA experience',
+    description: 'The fullest expression of EKORA, for members who want every advantage.',
     features: [
       'Everything in Gold',
-      '10 Super Likes every day',
+      'Unlimited messaging with matches',
       '2 profile boosts each month',
       'See everyone who liked you first',
       'Premium badge and priority visibility',
       'Early access to new matchmaking tools',
     ],
-    superLikesPerDay: 10,
+    messagesPerDay: null,
     boostsPerMonth: 2,
   },
 };
@@ -365,14 +365,13 @@ export const ACCOUNT_STATUSES = [
 
 export const NOTIFICATION_META = {
   like: { label: 'Like', icon: 'Heart', tone: 'rose' },
-  superlike: { label: 'Super Like', icon: 'Star', tone: 'gold' },
   match: { label: 'Match', icon: 'Sparkles', tone: 'royal' },
   message: { label: 'Message', icon: 'MessageCircle', tone: 'royal' },
   verification: { label: 'Verification', icon: 'BadgeCheck', tone: 'success' },
   moderation: { label: 'Account notice', icon: 'ShieldAlert', tone: 'warning' },
   community: { label: 'Community', icon: 'UsersRound', tone: 'gold' },
   streak: { label: 'Streak', icon: 'Flame', tone: 'gold' },
-  system: { label: 'MMK', icon: 'Bell', tone: 'neutral' },
+  system: { label: 'EKORA', icon: 'Bell', tone: 'neutral' },
 };
 
 export function labelFor(options, value, fallback = '—') {
@@ -383,6 +382,10 @@ export const educationLabel = (value) => labelFor(EDUCATION_LEVELS, value);
 export const religionLabel = (value) => labelFor(RELIGIONS, value);
 export const maritalLabel = (value) => labelFor(MARITAL_STATUSES, value);
 export const intentionLabel = (value) => labelFor(INTENTIONS, value);
+export const intentionLabels = (values = []) => {
+  const list = (Array.isArray(values) ? values : [values]).filter(Boolean);
+  return list.length ? list.map((value) => intentionLabel(value)).join(', ') : '—';
+};
 export const genderLabel = (value) => labelFor(GENDERS, value);
 export const preferenceGenderLabel = (value) => labelFor(PREFERENCE_GENDERS, value);
 

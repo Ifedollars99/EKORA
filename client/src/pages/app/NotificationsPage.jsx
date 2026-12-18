@@ -5,6 +5,7 @@ import {
   Bell,
   BellOff,
   CheckCheck,
+  Gift,
   Heart,
   Inbox,
   MessageCircle,
@@ -25,7 +26,8 @@ import { cn } from '../../utils/cn';
 const FILTERS = {
   all: () => true,
   unread: (item) => !item.read,
-  social: (item) => ['like', 'superlike', 'match'].includes(item.type),
+  social: (item) => ['like', 'match'].includes(item.type),
+  gifts: (item) => item.type === 'gift',
   messages: (item) => item.type === 'message',
   account: (item) => ['verification', 'moderation', 'system'].includes(item.type),
 };
@@ -36,8 +38,7 @@ const emptyCopy = {
     title: 'No notifications yet',
     description: 'Likes, matches, messages and safety updates will appear here as they happen.',
     tone: 'neutral',
-  },
-  unread: {
+  },  unread: {
     icon: CheckCheck,
     title: 'You’re all caught up',
     description: 'There are no unread updates right now. New activity will appear here in real time.',
@@ -46,7 +47,7 @@ const emptyCopy = {
   social: {
     icon: Heart,
     title: 'No likes or matches yet',
-    description: 'When someone likes, Super Likes or matches with you, you will see it here.',
+    description: 'When someone likes you or matches with you, you will see it here.',
     tone: 'rose',
   },
   messages: {
@@ -54,6 +55,12 @@ const emptyCopy = {
     title: 'No message updates yet',
     description: 'New messages from your matches will appear here. You can also open Messages directly.',
     tone: 'royal',
+  },
+  gifts: {
+    icon: Gift,
+    title: 'No gift updates yet',
+    description: 'Gifts you receive, and gifts sent to your communities, will be announced here with their notes.',
+    tone: 'gold',
   },
   account: {
     icon: ShieldCheck,
@@ -88,6 +95,7 @@ export default function NotificationsPage() {
 
   const unread = notifications.filter((item) => !item.read).length;
   const socialCount = notifications.filter(FILTERS.social).length;
+  const giftCount = notifications.filter(FILTERS.gifts).length;
   const messageCount = notifications.filter(FILTERS.messages).length;
   const accountCount = notifications.filter(FILTERS.account).length;
 
@@ -112,6 +120,7 @@ export default function NotificationsPage() {
     { value: 'all', label: 'All', icon: Inbox, count: notifications.length },
     { value: 'unread', label: 'Unread', icon: Bell, count: unread },
     { value: 'social', label: 'Likes & matches', icon: Heart, count: socialCount },
+    { value: 'gifts', label: 'Gifts', icon: Gift, count: giftCount },
     { value: 'messages', label: 'Messages', icon: MessageCircle, count: messageCount },
     { value: 'account', label: 'Account', icon: ShieldCheck, count: accountCount },
   ];
@@ -274,7 +283,7 @@ export default function NotificationsPage() {
       <div className="flex items-start gap-2.5 rounded-2xl bg-mist px-4 py-3">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-royal-600" />
         <p className="text-[10px] leading-relaxed text-ink/45">
-          Safety notices about your account, verification and reports are always delivered. MMK will never ask for your
+          Safety notices about your account, verification and reports are always delivered. EKORA will never ask for your
           OTP, password or card PIN through a notification.
         </p>
       </div>

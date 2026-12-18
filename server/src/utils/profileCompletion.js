@@ -19,7 +19,11 @@ export function calculateProfileCompletion(profile) {
   const approvedPhotos = (profile.photos || []).filter((photo) => photo.status === 'approved').length;
 
   WEIGHTED_FIELDS.forEach((field) => {
-    if (profile[field]) earned += 1;
+    if (field === 'relationshipIntent') {
+      if (profile.relationshipIntents?.length || profile.relationshipIntent) earned += 1;
+    } else if (profile[field]) {
+      earned += 1;
+    }
   });
   if (profile.interests?.length >= 3) earned += 1;
   else if (profile.interests?.length >= 1) earned += 0.5;

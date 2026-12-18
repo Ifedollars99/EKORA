@@ -7,7 +7,7 @@ import Button from '../../components/ui/Button';
 import { PENDING_AUTH_KEY, REGISTRATION_TOKEN_KEY } from '../../api/client';
 import { authApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
-import { formatPhoneDisplay, phoneToDigits } from '../../utils/format';
+import { formatPhoneDisplay } from '../../utils/format';
 import { apiErrorMessage, apiErrorCode, apiErrorDetails } from '../../utils/errors';
 import { cn } from '../../utils/cn';
 
@@ -104,7 +104,7 @@ export default function VerifyPage() {
       const data = response.data;
       if (data.next === 'onboarding') {
         sessionStorage.setItem(REGISTRATION_TOKEN_KEY, data.registrationToken);
-        sessionStorage.setItem('mmk_registration_phone', data.phone);
+        sessionStorage.setItem('ekora_registration_phone', data.phone);
         sessionStorage.removeItem(PENDING_AUTH_KEY);
         toast.success('Phone verified. Let’s build your profile.');
         navigate('/onboarding', { replace: true });
@@ -112,7 +112,7 @@ export default function VerifyPage() {
       }
       sessionStorage.removeItem(PENDING_AUTH_KEY);
       login(data.accessToken, data.user);
-      toast.success(response.message || 'Welcome back to MMK.');
+      toast.success(response.message || 'Welcome back to EKORA.');
       navigate(data.user?.role === 'admin' ? '/admin' : '/discover', { replace: true });
     } catch (requestError) {
       const codeName = apiErrorCode(requestError);
@@ -159,7 +159,7 @@ export default function VerifyPage() {
 
   const changeNumber = () => {
     sessionStorage.removeItem(PENDING_AUTH_KEY);
-    navigate('/auth', { state: { mode: pending?.purpose, digits: phoneToDigits(pending?.phone) } });
+    navigate('/auth', { state: { mode: pending?.purpose, phone: pending?.phone } });
   };
 
   if (!pending) return null;
@@ -282,7 +282,7 @@ export default function VerifyPage() {
         <div className="mt-8 flex items-start gap-2.5 rounded-2xl bg-mist px-4 py-3.5">
           <ShieldCheck size={16} className="mt-0.5 shrink-0 text-royal-600" />
           <p className="text-[11px] leading-relaxed text-ink/50">
-            MMK will never ask for this code by call or message. Only enter it on this screen.
+            EKORA will never ask for this code by call or message. Only enter it on this screen.
           </p>
         </div>
       </div>

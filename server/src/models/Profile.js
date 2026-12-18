@@ -76,7 +76,19 @@ const profileSchema = new mongoose.Schema(
       },
       required: true,
     },
-    relationshipIntent: { type: String, required: true, enum: INTENTION_VALUES },
+    // Members may look for more than one thing. The plural field is the source
+    // of truth; the legacy singular field stays in sync for older clients.
+    relationshipIntents: {
+      type: [{ type: String, enum: INTENTION_VALUES }],
+      default: undefined,
+      validate: {
+        validator(value) {
+          return (Array.isArray(value) && value.length > 0) || Boolean(this.relationshipIntent);
+        },
+        message: 'Choose at least one relationship intention.',
+      },
+    },
+    relationshipIntent: { type: String, enum: INTENTION_VALUES },
     heightCm: { type: Number, min: 120, max: 230, default: null },
     lifestyle: { type: lifestyleSchema, default: () => ({}) },
     preferences: { type: preferencesSchema, default: () => ({}) },
@@ -124,6 +136,18 @@ profileSchema.virtual('fullName').get(function fullName() {
   return [this.firstName, this.lastName].filter(Boolean).join(' ');
 });
 
+profileSchema.pre('save', function syncRelationshipIntentions(next) {
+  const intents = Array.isArray(this.relationshipIntents) ? this.relationshipIntents : [];
+  if (intents.length) {
+    if (!this.relationshipIntent || !intents.includes(this.relationshipIntent)) {
+      this.relationshipIntent = intents[0];
+    }
+  } else if (this.relationshipIntent) {
+    this.relationshipIntents = [this.relationshipIntent];
+  }
+  next();
+});
+
 profileSchema.methods.primaryPhoto = function primaryPhoto({ includeUnapproved = false } = {}) {
   const acceptable = (photo) => includeUnapproved || photo.status === 'approved';
   return (
@@ -136,6 +160,7 @@ profileSchema.methods.primaryPhoto = function primaryPhoto({ includeUnapproved =
 profileSchema.index({ gender: 1, state: 1, dob: 1 });
 profileSchema.index({ state: 1, city: 1 });
 profileSchema.index({ interests: 1 });
+profileSchema.index({ relationshipIntents: 1 });
 profileSchema.index({ moderationStatus: 1, state: 1 });
 profileSchema.index({ firstName: 'text', lastName: 'text', bio: 'text', occupation: 'text' });
 

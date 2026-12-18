@@ -22,6 +22,8 @@ import { ListSkeleton } from '../../components/ui/Skeleton';
 import CompatibilityRing from '../../components/profile/CompatibilityRing';
 import ProfileDetailsModal from '../../components/profile/ProfileDetailsModal';
 import ReportModal from '../../components/profile/ReportModal';
+import SectionNav from '../../components/layout/SectionNav';
+import { matchSections } from '../../components/layout/navigation';
 import { blocksApi, matchesApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAppData } from '../../context/AppDataContext';
@@ -63,15 +65,15 @@ export default function MatchesPage() {
 
   useEffect(() => {
     const handler = () => load(false);
-    window.addEventListener('mmk:match-created', handler);
-    window.addEventListener('mmk:relationship-removed', handler);
+    window.addEventListener('ekora:match-created', handler);
+    window.addEventListener('ekora:relationship-removed', handler);
     if (socket) {
       socket.on('match:new', handler);
       socket.on('relationship:removed', handler);
     }
     return () => {
-      window.removeEventListener('mmk:match-created', handler);
-      window.removeEventListener('mmk:relationship-removed', handler);
+      window.removeEventListener('ekora:match-created', handler);
+      window.removeEventListener('ekora:relationship-removed', handler);
       if (socket) {
         socket.off('match:new', handler);
         socket.off('relationship:removed', handler);
@@ -121,6 +123,8 @@ export default function MatchesPage() {
 
   return (
     <div className="space-y-6">
+      <SectionNav items={matchSections} label="Matches sections" />
+
       <PageHeader
         eyebrow="Mutual connections"
         title="Your matches"

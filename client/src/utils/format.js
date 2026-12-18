@@ -7,26 +7,7 @@ import {
   isYesterday,
 } from 'date-fns';
 
-export function formatPhoneDisplay(phone) {
-  const national = String(phone || '').replace('+234', '');
-  if (national.length !== 10) return phone || '';
-  return `+234 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
-}
-
-export function phoneToDigits(input) {
-  let digits = String(input || '').replace(/\D/g, '');
-  if (digits.startsWith('234')) digits = digits.slice(3);
-  if (digits.startsWith('0')) digits = digits.slice(1);
-  return digits.slice(0, 10);
-}
-
-export function isValidPhoneDigits(digits) {
-  return /^[789][01]\d{8}$/.test(digits);
-}
-
-export function toE164(digits) {
-  return `+234${phoneToDigits(digits)}`;
-}
+export { formatPhoneDisplay } from './phone';
 
 export function getInitials(name = '') {
   return name

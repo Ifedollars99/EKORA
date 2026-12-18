@@ -83,7 +83,7 @@ async function applyUserStatus({ target, status, reason = '', durationDays = 7, 
           : 'Your account has been restored',
     body:
       status === 'active'
-        ? 'Your MMK account has been restored. Please continue to follow our community guidelines.'
+        ? 'Your EKORA account has been restored. Please continue to follow our community guidelines.'
         : target.statusReason,
     link: '/guidelines',
   });
@@ -132,7 +132,7 @@ export const getDashboardStats = asyncHandler(async (_req, res) => {
     Report.countDocuments({ status: 'pending' }),
     Report.countDocuments({}),
     Profile.countDocuments({ 'photos.status': 'pending' }),
-    Like.countDocuments({ type: { $in: ['like', 'superlike'] }, createdAt: { $gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) } }),
+    Like.countDocuments({ type: 'like', createdAt: { $gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) } }),
     Conversation.countDocuments({ active: true }),
   ]);
 
@@ -331,7 +331,7 @@ export const updateVerification = asyncHandler(async (req, res) => {
     title: status === 'verified' ? 'Your profile is verified' : 'Verification status updated',
     body:
       status === 'verified'
-        ? 'The verified badge is now visible on your profile. Thank you for helping MMK stay trustworthy.'
+        ? 'The verified badge is now visible on your profile. Thank you for helping EKORA stay trustworthy.'
         : `Your verification status is now ${status}. Contact support if you have questions.`,
     link: '/profile',
   });
@@ -347,11 +347,11 @@ export const updateUserPlan = asyncHandler(async (req, res) => {
   await createNotification({
     recipient: user._id,
     type: 'system',
-    title: plan === 'free' ? 'Membership updated' : `You’re now on ${plan === 'gold' ? 'MMK Gold' : 'MMK Premium'}`,
+    title: plan === 'free' ? 'Membership updated' : `You’re now on ${plan === 'gold' ? 'EKORA Gold' : 'EKORA Premium'}`,
     body:
       plan === 'free'
-        ? 'Your membership has returned to MMK Free.'
-        : 'Your new membership benefits are active now. Enjoy a more intentional MMK experience.',
+        ? 'Your membership has returned to EKORA Free.'
+        : 'Your new membership benefits are active now. Enjoy a more intentional EKORA experience.',
     link: '/membership',
   });
   res.json({ success: true, message: 'Membership updated.', data: { membership: user.membership } });
@@ -553,7 +553,7 @@ export const reviewPhoto = asyncHandler(async (req, res) => {
       recipient: profile.user,
       type: 'verification',
       title: 'Your photo was approved',
-      body: 'Your profile photograph is now visible to the MMK community.',
+      body: 'Your profile photograph is now visible to the EKORA community.',
       link: '/profile',
     });
   } else {

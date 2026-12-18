@@ -1,57 +1,72 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { AppError } from './AppError.js';
 
-/**
- * Normalises all accepted Nigerian mobile formats to E.164 (+234...).
- * Accepted: +2348012345678, 2348012345678, 08012345678,
- * and spacing/hyphen variants of those.
- */
-export function normalizeNigerianPhone(input) {
-  if (typeof input !== 'string') return null;
-  let digits = input.replace(/[\s\-().]/g, '');
-  if (digits.startsWith('+')) digits = digits.slice(1);
-  if (!/^\d+$/.test(digits)) return null;
-
-  let national;
-  if (digits.startsWith('234')) {
-    national = digits.slice(3);
-  } else if (digits.startsWith('0')) {
-    national = digits.slice(1);
-  } else if (digits.length === 10) {
-    national = digits;
-  } else {
+function safeParse(value, defaultCountry) {
+  try {
+    return parsePhoneNumberFromString(value, defaultCountry);
+  } catch {
     return null;
   }
-
-  // Nigerian mobile numbers use 070/071/080/081/090/091 prefixes.
-  if (!/^[789][01]\d{8}$/.test(national)) return null;
-  return `+234${national}`;
 }
 
-export function isValidNigerianPhone(input) {
-  return normalizeNigerianPhone(input) !== null;
+/**
+ * Parses E.164 numbers from every country, while still accepting the
+ * Nigerian local formats the app supported before international launch.
+ */
+function parseInput(input) {
+  if (typeof input !== 'string') return null;
+  const value = input.trim();
+  if (!value) return null;
+
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return null;
+
+  if (value.startsWith('+')) return safeParse(`+${digits}`);
+  if (digits.startsWith('00')) return safeParse(`+${digits.slice(2)}`);
+  if (digits.startsWith('234')) return safeParse(`+${digits}`);
+
+  // Legacy Nigerian support: 0801... and 801... both become +234801...
+  return safeParse(digits, 'NG');
 }
 
-export function assertNigerianPhone(input) {
-  const phone = normalizeNigerianPhone(input);
+export function normalizePhone(input) {
+  const parsed = parseInput(input);
+  return parsed?.isValid() ? parsed.number : null;
+}
+
+export function isValidPhone(input) {
+  return normalizePhone(input) !== null;
+}
+
+export function assertPhoneNumber(input) {
+  const phone = normalizePhone(input);
   if (!phone) {
     throw new AppError(
-      'Enter a valid Nigerian mobile number, for example 0801 234 5678.',
+      'Enter a valid phone number, including your country code.',
       422,
       'INVALID_PHONE',
-      { phone: 'Only Nigerian mobile numbers are accepted.' }
+      { phone: 'Choose your country and enter a valid phone number.' }
     );
   }
   return phone;
 }
 
 export function formatPhoneDisplay(phone) {
-  const national = String(phone || '').replace('+234', '');
-  if (national.length !== 10) return phone;
-  return `+234 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
+  const parsed = safeParse(String(phone || '').trim());
+  if (parsed?.isValid()) return parsed.formatInternational();
+  return String(phone || '');
 }
 
 export function maskPhone(phone) {
-  const national = String(phone || '').replace('+234', '');
-  if (national.length !== 10) return 'your phone number';
-  return `+234 ${national.slice(0, 2)}x xxx xx${national.slice(8)}`;
+  const parsed = safeParse(String(phone || '').trim());
+  if (!parsed?.isValid()) return 'your phone number';
+
+  const national = parsed.formatNational();
+  const total = (national.match(/\d/g) || []).length;
+  let seen = 0;
+  const masked = national.replace(/\d/g, (digit) => {
+    seen += 1;
+    return seen <= 2 || seen > total - 2 ? digit : 'x';
+  });
+  return `+${parsed.countryCallingCode} ${masked}`;
 }

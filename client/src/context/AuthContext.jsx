@@ -52,8 +52,8 @@ export function AuthProvider({ children }) {
         sessionExpiredRef.current = false;
       }, 4000);
     };
-    window.addEventListener('mmk:session-expired', handler);
-    return () => window.removeEventListener('mmk:session-expired', handler);
+    window.addEventListener('ekora:session-expired', handler);
+    return () => window.removeEventListener('ekora:session-expired', handler);
   }, [clearSession]);
 
   const login = useCallback((accessToken, nextUser) => {

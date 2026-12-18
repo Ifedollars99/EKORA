@@ -37,7 +37,7 @@ export default function Logo({ variant = 'dark', compact = false, className, mar
               isLight ? 'text-white' : 'text-ink'
             )}
           >
-            MMK
+            EKORA
           </span>
           <span
             className={cn(
@@ -45,7 +45,7 @@ export default function Logo({ variant = 'dark', compact = false, className, mar
               isLight ? 'text-gold-300' : 'text-gold-600'
             )}
           >
-            Matchmaking
+            Intentional dating
           </span>
         </span>
       ) : null}

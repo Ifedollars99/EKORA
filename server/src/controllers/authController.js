@@ -8,10 +8,10 @@ import { createNotification } from '../services/notificationService.js';
 import { processImage, removeUploads } from '../services/imageService.js';
 import { AppError, asyncHandler } from '../utils/AppError.js';
 import { calculateProfileCompletion } from '../utils/profileCompletion.js';
-import { assertNigerianPhone, formatPhoneDisplay } from '../utils/phone.js';
+import { assertPhoneNumber, formatPhoneDisplay } from '../utils/phone.js';
 import { generateOtp, hashOtp, safeCompare, signAccessToken, signRegistrationToken } from '../utils/tokens.js';
 import { serializeSelf } from '../utils/serializers.js';
-import { parsePreferences, parseProfileFields } from '../validators/profileValidators.js';
+import { calculateAge, parsePreferences, parseProfileFields } from '../validators/profileValidators.js';
 import { getUploadedFiles } from '../middleware/upload.js';
 
 const ALLOWED_PURPOSES = ['register', 'login'];
@@ -38,19 +38,19 @@ async function assertAccountUsable(user) {
 export const requestOtp = asyncHandler(async (req, res) => {
   const purpose = req.body.purpose || 'register';
   assertPurpose(purpose);
-  const phone = assertNigerianPhone(req.body.phone);
+  const phone = assertPhoneNumber(req.body.phone);
 
   const existingUser = await User.findOne({ phone });
   if (purpose === 'register' && existingUser) {
     throw new AppError(
-      'An MMK account already exists with this number. Sign in to continue.',
+      'An EKORA account already exists with this number. Sign in to continue.',
       409,
       'ACCOUNT_EXISTS'
     );
   }
   if (purpose === 'login' && !existingUser) {
     throw new AppError(
-      'No MMK account was found for this number. Create your profile to join.',
+      'No EKORA account was found for this number. Create your profile to join.',
       404,
       'ACCOUNT_NOT_FOUND'
     );
@@ -134,7 +134,7 @@ export const requestOtp = asyncHandler(async (req, res) => {
 export const verifyOtp = asyncHandler(async (req, res) => {
   const purpose = req.body.purpose || 'register';
   assertPurpose(purpose);
-  const phone = assertNigerianPhone(req.body.phone);
+  const phone = assertPhoneNumber(req.body.phone);
   const code = String(req.body.code || '').trim();
 
   if (!/^\d{6}$/.test(code)) {
@@ -193,6 +193,13 @@ export const verifyOtp = asyncHandler(async (req, res) => {
     throw new AppError('No account was found for this number.', 404, 'ACCOUNT_NOT_FOUND');
   }
 
+  const profile = user.profile ? await Profile.findById(user.profile) : null;
+  if (profile?.dob && calculateAge(profile.dob) < 18) {
+    throw new AppError('You must be at least 18 years old to use EKORA.', 403, 'UNDERAGE', {
+      dob: 'EKORA is strictly for adults aged 18 and above.',
+    });
+  }
+
   if (!user.onboardingComplete) {
     return res.status(200).json({
       success: true,
@@ -211,7 +218,6 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   user.lastActiveAt = new Date();
   await user.save();
 
-  const profile = user.profile ? await Profile.findById(user.profile) : null;
   const accessToken = signAccessToken(user);
 
   res.status(200).json({
@@ -280,9 +286,7 @@ export const registerProfile = asyncHandler(async (req, res) => {
       lastActiveAt: new Date(),
       membership: {
         plan: 'free',
-        superLikesRemaining: 1,
         boostsRemaining: 0,
-        lastAllowanceAt: new Date(),
         lastBoostAt: new Date(),
       },
     });
@@ -308,7 +312,7 @@ export const registerProfile = asyncHandler(async (req, res) => {
     await createNotification({
       recipient: user._id,
       type: 'system',
-      title: 'Welcome to MMK Matchmaking',
+      title: 'Welcome to EKORA',
       body: 'Your profile is live. Discover intentional connections selected around your preferences.',
       link: '/discover',
     });
@@ -316,7 +320,7 @@ export const registerProfile = asyncHandler(async (req, res) => {
     const accessToken = signAccessToken(user);
     return res.status(201).json({
       success: true,
-      message: 'Your MMK profile is ready. Welcome to something real.',
+      message: 'Your EKORA profile is ready. Welcome to something real.',
       data: {
         accessToken,
         user: serializeSelf(user, profile),

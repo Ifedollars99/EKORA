@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BadgeCheck,
   BriefcaseBusiness,
@@ -30,6 +30,7 @@ import { StaticChip } from '../../components/ui/Chips';
 import { Skeleton } from '../../components/ui/Skeleton';
 import InfoRow from '../../components/ui/InfoRow';
 import PhotoManager from '../../components/profile/PhotoManager';
+import StoriesTray from '../../components/stories/StoriesTray';
 import { profileApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -37,9 +38,11 @@ import {
   educationLabel,
   genderLabel,
   intentionLabel,
+  intentionLabels,
   LIFESTYLE_LABELS,
   LIFESTYLE_QUESTIONS,
   maritalLabel,
+  MEMBERSHIP_PLANS,
   preferenceGenderLabel,
   religionLabel,
 } from '../../constants';
@@ -47,10 +50,11 @@ import { apiErrorMessage } from '../../utils/errors';
 import { formatDate, memberSince } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
-const planNames = { free: 'MMK Free', gold: 'MMK Gold', premium: 'MMK Premium' };
+const planNames = { free: 'EKORA Free', gold: 'EKORA Gold', premium: 'EKORA Premium' };
 
 export default function ProfilePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, refresh } = useAuth();
   const [profile, setProfile] = useState(user?.profile || null);
   const [loading, setLoading] = useState(!user?.profile);
@@ -75,6 +79,7 @@ export default function ProfilePage() {
 
   const plan = user?.membership?.plan || 'free';
   const boostsRemaining = user?.membership?.boostsRemaining || 0;
+  const messageLimit = MEMBERSHIP_PLANS[plan]?.messagesPerDay ?? null;
   const verification = profile?.verification?.status || 'unverified';
   const photos = profile?.photos || [];
   const primaryPhoto = photos.find((photo) => photo.isPrimary)?.url || photos[0]?.url || profile?.photo;
@@ -124,7 +129,7 @@ export default function ProfilePage() {
   if (loading && !profile) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Your corner of MMK" title="My profile" description="Loading your profile…" />
+        <PageHeader eyebrow="Your corner of EKORA" title="My profile" description="Loading your profile…" />
         <div className="overflow-hidden rounded-[32px] bg-white shadow-card">
           <div className="grid lg:grid-cols-[320px_1fr]">
             <Skeleton className="aspect-[4/5] rounded-none" />
@@ -151,7 +156,7 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Your corner of MMK" title="My profile" />
+        <PageHeader eyebrow="Your corner of EKORA" title="My profile" />
         <div className="card p-10 text-center">
           <p className="font-display text-2xl font-semibold text-ink">We couldn’t load your profile</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-ink/50">
@@ -169,11 +174,16 @@ export default function ProfilePage() {
   const location = [profile.city, profile.state].filter(Boolean).join(', ');
   const completion = Math.max(0, Math.min(100, Number(profile.completion) || 0));
   const age = profile.age;
+  const relationshipIntents = profile.relationshipIntents?.length
+    ? profile.relationshipIntents
+    : profile.relationshipIntent
+      ? [profile.relationshipIntent]
+      : [];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Your corner of MMK"
+        eyebrow="Your corner of EKORA"
         title="My profile"
         description="This is how you show up. Keep it honest, current and unmistakably you — then let the right people find you."
         actions={
@@ -227,7 +237,7 @@ export default function ProfilePage() {
             <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-gold-400/10 blur-3xl" />
             <div className="relative">
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-gold-300">
-                <Sparkles size={12} /> {profile.isOnline ? 'Active on MMK now' : 'Your MMK profile'}
+                <Sparkles size={12} /> {profile.isOnline ? 'Active on EKORA now' : 'Your EKORA profile'}
               </p>
               <h1 className="mt-3 hidden font-display text-4xl font-semibold leading-tight tracking-tight lg:block xl:text-5xl">
                 {fullName}
@@ -251,6 +261,16 @@ export default function ProfilePage() {
               <p className="mt-5 max-w-xl text-[13px] leading-relaxed text-white/65">
                 {profile.bio || 'Your story is still unwritten. Add a short bio to help people understand who you are.'}
               </p>
+
+              {relationshipIntents.length ? (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {relationshipIntents.map((intent) => (
+                    <StaticChip key={intent} tone="gold" icon={HeartHandshake}>
+                      {intentionLabel(intent)}
+                    </StaticChip>
+                  ))}
+                </div>
+              ) : null}
 
               <div className="mt-6 flex flex-wrap gap-2">
                 <Button variant="gold" icon={Pencil} onClick={() => navigate('/profile/edit')}>
@@ -295,6 +315,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      <StoriesTray initialStoryId={searchParams.get('story')} />
+
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <div className="space-y-5">
           <section className="card p-5 sm:p-6">
@@ -319,7 +341,11 @@ export default function ProfilePage() {
               <InfoRow icon={Church} label="Faith" value={religionLabel(profile.religion)} />
               <InfoRow icon={Users} label="Marital status" value={maritalLabel(profile.maritalStatus)} />
               {profile.heightCm ? <InfoRow icon={Ruler} label="Height" value={`${profile.heightCm} cm`} /> : null}
-              <InfoRow icon={Heart} label="Looking for" value={intentionLabel(profile.relationshipIntent)} />
+              <InfoRow
+                icon={Heart}
+                label="Looking for"
+                value={intentionLabels(relationshipIntents)}
+              />
             </div>
           </section>
 
@@ -436,7 +462,7 @@ export default function ProfilePage() {
                   {verification === 'verified'
                     ? 'Your verified badge is visible on your profile. It signals that our team has reviewed your account.'
                     : verification === 'pending'
-                      ? 'Our safety team is reviewing your verification request. You can keep using MMK while you wait.'
+                      ? 'Our safety team is reviewing your verification request. You can keep using EKORA while you wait.'
                       : 'Request a review of your profile to show others that you are serious about a genuine connection.'}
                 </p>
                 {verification === 'unverified' ? (
@@ -469,15 +495,17 @@ export default function ProfilePage() {
             <p className="mt-4 font-display text-xl font-semibold leading-tight">{planNames[plan]}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-white/45">
               {plan === 'free'
-                ? 'A thoughtful start with safety tools always included.'
+                ? 'A thoughtful start with 5 messages a day and every safety tool included.'
                 : user?.membership?.expiresAt
                   ? `Active until ${formatDate(user.membership.expiresAt)}.`
                   : 'Your membership benefits are active.'}
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-white/[0.07] px-3 py-2.5">
-                <p className="text-[8px] font-bold uppercase tracking-wider text-white/35">Super Likes</p>
-                <p className="mt-0.5 font-display text-lg font-semibold">{user?.membership?.superLikesRemaining || 0}</p>
+                <p className="text-[8px] font-bold uppercase tracking-wider text-white/35">Messages</p>
+                <p className="mt-0.5 font-display text-lg font-semibold">
+                  {messageLimit ? `${messageLimit} / day` : 'Unlimited'}
+                </p>
               </div>
               <div className="rounded-xl bg-white/[0.07] px-3 py-2.5">
                 <p className="text-[8px] font-bold uppercase tracking-wider text-white/35">Boosts</p>

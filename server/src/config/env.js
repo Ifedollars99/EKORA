@@ -16,6 +16,9 @@ const truthy = (value, fallback = false) => {
 const smsProvider = (process.env.SMS_PROVIDER || (isProduction ? '' : 'mock')).toLowerCase();
 const mockOtpEnabled = !isProduction && (truthy(process.env.DEV_MOCK_OTP) || smsProvider === 'mock');
 
+const aiEnabled = truthy(process.env.AI_ENABLED, true);
+const aiApiKey = process.env.AI_API_KEY || '';
+
 if (isProduction) {
   const missing = [];
   if (!process.env.MONGODB_URI) missing.push('MONGODB_URI');
@@ -34,6 +37,16 @@ const clientOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY || '';
+const paystackPublicKey = process.env.PAYSTACK_PUBLIC_KEY || '';
+const paystackEnabled =
+  truthy(process.env.PAYSTACK_ENABLED, Boolean(paystackSecretKey)) &&
+  Boolean(paystackSecretKey) &&
+  !truthy(process.env.PAYSTACK_DISABLED);
+// Simulating a completed payment is only ever possible outside production,
+// and only when the operator explicitly opts in. It is never a production path.
+const paystackSandbox = !isProduction && truthy(process.env.PAYSTACK_SANDBOX, false);
 
 // Vite is often opened through either loopback host. Browsers send an Origin
 // header on same-origin POSTs, so both spellings must be allowed in development
@@ -56,10 +69,10 @@ export const config = {
   clientOrigins,
   mongoUri: process.env.MONGODB_URI || '',
   memoryDbPath: path.join(serverRoot, 'data', 'db'),
-  jwtSecret: process.env.JWT_SECRET || 'mmk-development-secret-change-before-deploying',
+  jwtSecret: process.env.JWT_SECRET || 'ekora-development-secret-change-before-deploying',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   registrationTokenExpiresIn: '30m',
-  otpPepper: process.env.OTP_PEPPER || process.env.JWT_SECRET || 'mmk-otp-development-pepper',
+  otpPepper: process.env.OTP_PEPPER || process.env.JWT_SECRET || 'ekora-otp-development-pepper',
   otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES) || 10,
   otpResendSeconds: Number(process.env.OTP_RESEND_SECONDS) || 60,
   otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS) || 5,
@@ -68,7 +81,7 @@ export const config = {
   mockOtpEnabled,
   termii: {
     apiKey: process.env.TERMII_API_KEY || '',
-    senderId: process.env.TERMII_SENDER_ID || 'MMKMatch',
+    senderId: process.env.TERMII_SENDER_ID || 'Ekora',
     baseUrl: process.env.TERMII_BASE_URL || 'https://api.ng.termii.com',
   },
   africastalking: {
@@ -84,6 +97,34 @@ export const config = {
   adminPhones: (process.env.ADMIN_PHONES || '+2348020000001').split(',').map((v) => v.trim()).filter(Boolean),
   demoPhone: process.env.DEMO_PHONE || '+2348020000002',
   socketPath: '/socket.io',
+  coins: {
+    currencyName: process.env.COIN_CURRENCY_NAME || 'EKORA Coins',
+    currencySymbol: process.env.COIN_CURRENCY_SYMBOL || '◈',
+    shortName: process.env.COIN_SHORT_NAME || 'coins',
+  },
+  paystack: {
+    enabled: paystackEnabled,
+    configured: Boolean(paystackSecretKey),
+    sandbox: paystackSandbox,
+    secretKey: paystackSecretKey,
+    publicKey: paystackPublicKey,
+    baseUrl: (process.env.PAYSTACK_BASE_URL || 'https://api.paystack.co').replace(/\/+$/, ''),
+    callbackUrl:
+      process.env.PAYSTACK_CALLBACK_URL || `${clientOrigins[0] || 'http://localhost:5173'}/wallet`,
+    emailDomain: process.env.PAYSTACK_EMAIL_DOMAIN || 'payments.ekora.com',
+  },
+  ai: {
+    enabled: aiEnabled,
+    // The hosted provider is optional. Without a key the server falls back to
+    // the built-in local companion so the feature always works out of the box.
+    remoteEnabled: aiEnabled && Boolean(aiApiKey),
+    name: process.env.AI_NAME || 'Spark',
+    apiKey: aiApiKey,
+    baseUrl: (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    model: process.env.AI_MODEL || 'gpt-4o-mini',
+    maxHistory: Math.min(40, Math.max(6, Number(process.env.AI_MAX_HISTORY) || 20)),
+    timeoutMs: Math.min(60000, Math.max(3000, Number(process.env.AI_TIMEOUT_MS) || 15000)),
+  },
 };
 
 export default config;

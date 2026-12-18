@@ -13,7 +13,7 @@ export function reportReasonLabel(value) {
 }
 
 export function planName(value) {
-  return MEMBERSHIP_PLANS[value]?.name || 'MMK Free';
+  return MEMBERSHIP_PLANS[value]?.name || 'EKORA Free';
 }
 
 export const ACCOUNT_STATUS_OPTIONS = ACCOUNT_STATUSES.filter((item) => item.value !== 'deleted');

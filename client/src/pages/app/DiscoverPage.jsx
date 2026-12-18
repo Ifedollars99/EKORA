@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Compass,
   Crown,
@@ -7,7 +6,6 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Star,
   Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -15,30 +13,45 @@ import toast from 'react-hot-toast';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
-import { ProfileGridSkeleton } from '../../components/ui/Skeleton';
+import { DeckSkeleton } from '../../components/ui/Skeleton';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
-import DiscoveryCard from '../../components/profile/DiscoveryCard';
+import SwipeDeck from '../../components/profile/SwipeDeck';
 import DiscoveryFilters, { activeFilterCount } from '../../components/profile/DiscoveryFilters';
 import ProfileDetailsModal from '../../components/profile/ProfileDetailsModal';
 import ReportModal from '../../components/profile/ReportModal';
 import MatchCelebration from '../../components/profile/MatchCelebration';
-import StoriesTray from '../../components/stories/StoriesTray';
 import { blocksApi, discoveryApi, likesApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
-import { MEMBER_PAGE_SIZE } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
 import { pluralize } from '../../utils/format';
 
+const DECK_BATCH_SIZE = 12;
+const DECK_REFILL_THRESHOLD = 3;
+
+function feedParams(filters, page = 1) {
+  const params = { page, limit: DECK_BATCH_SIZE };
+  Object.entries(filters).forEach(([key, value]) => {
+    if (Array.isArray(value)) {
+      if (value.length) params[key] = value.join(',');
+    } else if (value !== '' && value !== null && value !== undefined) {
+      params[key] = value;
+    }
+  });
+  return params;
+}
+
 export default function DiscoverPage() {
   const { user } = useAuth();
-  const { counts, setCounts, refreshCounts } = useAppData();
+  const { refreshCounts } = useAppData();
   const [profiles, setProfiles] = useState([]);
   const [meta, setMeta] = useState(null);
+  const [feedKey, setFeedKey] = useState('');
   const [filters, setFilters] = useState({});
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState({ userId: null, action: '' });
@@ -49,39 +62,36 @@ export default function DiscoverPage() {
 
   const filterCount = activeFilterCount(filters);
   const filterKey = useMemo(() => JSON.stringify(filters), [filters]);
+  const actionLockRef = useRef(false);
+  const replacingRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const requestIdRef = useRef(0);
 
-  const fetchFeed = useCallback(async (pageNumber, append, activeFilters) => {
-    const params = { page: pageNumber, limit: MEMBER_PAGE_SIZE };
-    Object.entries(activeFilters).forEach(([key, value]) => {
-      if (Array.isArray(value)) {
-        if (value.length) params[key] = value.join(',');
-      } else if (value !== '' && value !== null && value !== undefined) {
-        params[key] = value;
+  const reload = useCallback(async (activeFilters, key) => {
+    const requestId = ++requestIdRef.current;
+    replacingRef.current = true;
+    setLoading(true);
+    setLoadMoreError('');
+    try {
+      const data = await discoveryApi.feed(feedParams(activeFilters, 1));
+      if (requestId !== requestIdRef.current) return;
+      setProfiles(data.profiles || []);
+      setMeta(data.meta || null);
+      setFeedKey(key);
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+      toast.error(apiErrorMessage(error));
+    } finally {
+      if (requestId === requestIdRef.current) {
+        replacingRef.current = false;
+        setLoading(false);
       }
-    });
-    const data = await discoveryApi.feed(params);
-    setMeta(data.meta || null);
-    setProfiles((current) => {
-      if (!append) return data.profiles || [];
-      const existing = new Set(current.map((profile) => profile.userId));
-      return [...current, ...(data.profiles || []).filter((profile) => !existing.has(profile.userId))];
-    });
+    }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    fetchFeed(1, false, filters)
-      .catch((error) => {
-        if (active) toast.error(apiErrorMessage(error));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [filterKey, fetchFeed]);
+    reload(filters, filterKey);
+  }, [filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     discoveryApi
@@ -90,59 +100,84 @@ export default function DiscoverPage() {
       .catch(() => setSummary(null));
   }, []);
 
-  const loadMore = async () => {
-    if (!meta?.hasMore || loadingMore) return;
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || replacingRef.current) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
+    setLoadMoreError('');
+    const requestId = requestIdRef.current;
     try {
-      await fetchFeed((meta.page || 1) + 1, true, filters);
+      const data = await discoveryApi.feed(feedParams(filters, 1));
+      if (requestId !== requestIdRef.current) return;
+      setMeta(data.meta || null);
+      setFeedKey(filterKey);
+      setProfiles((current) => {
+        const existing = new Set(current.map((profile) => profile.userId));
+        return [...current, ...(data.profiles || []).filter((profile) => !existing.has(profile.userId))];
+      });
     } catch (error) {
-      toast.error(apiErrorMessage(error));
+      if (requestId !== requestIdRef.current) return;
+      const message = apiErrorMessage(error);
+      setLoadMoreError(message);
+      toast.error(message);
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  };
+  }, [filters, filterKey]);
 
-  const act = async (profile, type) => {
-    if (!profile?.userId || busy.userId) return;
-    setBusy({ userId: profile.userId, action: type });
-    try {
-      const response = await likesApi.act(profile.userId, type);
-      const data = response.data || {};
-      setProfiles((current) => current.filter((item) => item.userId !== profile.userId));
-      setSummary((current) =>
-        current ? { ...current, available: Math.max(0, (current.available || 1) - 1) } : current
-      );
-      if (data.superLikesRemaining !== undefined) {
-        setCounts((current) => ({ ...current, superLikesRemaining: data.superLikesRemaining }));
-      }
+  useEffect(() => {
+    if (loading || loadingMore || replacingRef.current) return;
+    if (loadMoreError) return;
+    if (!meta?.hasMore || feedKey !== filterKey) return;
+    if (profiles.length > DECK_REFILL_THRESHOLD) return;
+    loadMore();
+  }, [loading, loadingMore, loadMoreError, meta?.hasMore, feedKey, filterKey, profiles.length, loadMore]);
 
-      if (type === 'pass') {
-        toast('Profile passed. We’ll show someone new.', { icon: '👋', duration: 2200 });
-      } else if (data.match) {
-        if (data.newMatch) {
-          setCelebration({
-            profile: data.profile || profile,
-            conversationId: data.conversationId,
-          });
+  const act = useCallback(
+    async (profile, type) => {
+      if (!profile?.userId || actionLockRef.current) return false;
+      actionLockRef.current = true;
+      setBusy({ userId: profile.userId, action: type });
+      try {
+        const response = await likesApi.act(profile.userId, type);
+        const data = response.data || {};
+        setProfiles((current) => current.filter((item) => item.userId !== profile.userId));
+        setSummary((current) =>
+          current ? { ...current, available: Math.max(0, (current.available || 1) - 1) } : current
+        );
+        setMeta((current) =>
+          current ? { ...current, total: Math.max(0, (current.total || 0) - 1) } : current
+        );
+        setSelected((current) => (current?.userId === profile.userId ? null : current));
+
+        if (type === 'pass') {
+          toast('Profile passed. We’ll show someone new.', { icon: '👋', duration: 2200 });
+        } else if (data.match) {
+          if (data.newMatch) {
+            setCelebration({
+              profile: data.profile || profile,
+              conversationId: data.conversationId,
+            });
+          } else {
+            toast.success(`You and ${profile.firstName} are already matched. Open Messages to continue.`);
+          }
         } else {
-          toast.success(`You and ${profile.firstName} are already matched. Open Messages to continue.`);
+          toast.success(`Like sent to ${profile.firstName}.`, { icon: '💛' });
         }
-      } else if (type === 'superlike') {
-        toast.success(`Super Like sent to ${profile.firstName}. You’ll stand out in their likes.`, {
-          icon: '⭐',
-        });
-      } else {
-        toast.success(`Like sent to ${profile.firstName}.`, { icon: '💛' });
-      }
 
-      if (selected?.userId === profile.userId) setSelected(null);
-      refreshCounts();
-    } catch (error) {
-      toast.error(apiErrorMessage(error));
-    } finally {
-      setBusy({ userId: null, action: '' });
-    }
-  };
+        refreshCounts();
+        return true;
+      } catch (error) {
+        toast.error(apiErrorMessage(error));
+        return false;
+      } finally {
+        actionLockRef.current = false;
+        setBusy({ userId: null, action: '' });
+      }
+    },
+    [refreshCounts]
+  );
 
   const confirmBlock = async () => {
     if (!blockTarget) return;
@@ -150,6 +185,12 @@ export default function DiscoverPage() {
     try {
       await blocksApi.block(blockTarget.userId, 'Blocked from discovery');
       setProfiles((current) => current.filter((item) => item.userId !== blockTarget.userId));
+      setSummary((current) =>
+        current ? { ...current, available: Math.max(0, (current.available || 1) - 1) } : current
+      );
+      setMeta((current) =>
+        current ? { ...current, total: Math.max(0, (current.total || 0) - 1) } : current
+      );
       toast.success(`${blockTarget.firstName} is blocked. They can no longer find or message you.`);
       setSelected(null);
       setBlockTarget(null);
@@ -161,8 +202,19 @@ export default function DiscoverPage() {
     }
   };
 
+  const refreshDiscovery = () => reload(filters, filterKey);
+  const retryRefill = () => {
+    setLoadMoreError('');
+    loadMore();
+  };
   const resetFilters = () => setFilters({});
   const firstName = user?.profile?.firstName;
+  const awaitingMore =
+    !profiles.length &&
+    !loading &&
+    !loadMoreError &&
+    feedKey === filterKey &&
+    (loadingMore || Boolean(meta?.hasMore));
 
   return (
     <div className="space-y-6">
@@ -188,12 +240,8 @@ export default function DiscoverPage() {
             <Button
               variant="ghost"
               icon={RefreshCw}
-              onClick={() => {
-                setLoading(true);
-                fetchFeed(1, false, filters)
-                  .catch((error) => toast.error(apiErrorMessage(error)))
-                  .finally(() => setLoading(false));
-              }}
+              onClick={refreshDiscovery}
+              loading={loading}
               aria-label="Refresh discovery"
             >
               Refresh
@@ -202,9 +250,7 @@ export default function DiscoverPage() {
         }
       />
 
-      <StoriesTray hideHeader />
-
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="relative overflow-hidden rounded-3xl bg-ink p-4 text-white shadow-card sm:p-5">
           <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full border border-white/10" />
           <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] text-white/40">
@@ -215,16 +261,6 @@ export default function DiscoverPage() {
             {filterCount
               ? `${pluralize(filterCount, 'filter')} applied. ${meta?.total ?? '—'} profiles fit right now.`
               : `${meta?.total ?? '—'} match your saved preferences right now.`}
-          </p>
-        </div>
-
-        <div className="rounded-3xl border border-ink/[0.06] bg-white p-4 shadow-card sm:p-5">
-          <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] text-ink/35">
-            <Star size={13} className="text-gold-500" /> Super Likes left
-          </div>
-          <p className="mt-2 font-display text-3xl font-semibold text-ink">{counts.superLikesRemaining}</p>
-          <p className="mt-1 text-[10px] leading-relaxed text-ink/45">
-            Refreshes daily. Super Likes put you at the top of someone’s likes.
           </p>
         </div>
 
@@ -263,43 +299,46 @@ export default function DiscoverPage() {
       </div>
 
       {loading ? (
-        <ProfileGridSkeleton count={6} />
+        <DeckStage>
+          <DeckSkeleton />
+        </DeckStage>
       ) : profiles.length ? (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <AnimatePresence mode="popLayout">
-              {profiles.map((profile) => (
-                <DiscoveryCard
-                  key={profile.userId}
-                  profile={profile}
-                  busy={busy.userId === profile.userId ? busy.action : ''}
-                  disabled={Boolean(busy.userId) && busy.userId !== profile.userId}
-                  onOpen={setSelected}
-                  onPass={(item) => act(item, 'pass')}
-                  onLike={(item) => act(item, 'like')}
-                  onSuperLike={(item) => act(item, 'superlike')}
-                />
-              ))}
-            </AnimatePresence>
-          </div>
-
-          <div className="flex flex-col items-center gap-3 pt-1">
-            {meta?.hasMore ? (
-              <Button variant="outline" onClick={loadMore} loading={loadingMore}>
-                Show more profiles
+        <DeckStage>
+          <SwipeDeck
+            profiles={profiles}
+            busy={busy}
+            onAct={act}
+            onOpen={setSelected}
+            loadingMore={loadingMore}
+            refillError={loadMoreError}
+            onRetryRefill={retryRefill}
+            remaining={meta?.total}
+            hotkeysEnabled={!filtersOpen && !selected && !reportTarget && !blockTarget && !celebration}
+          />
+        </DeckStage>
+      ) : awaitingMore ? (
+        <DeckStage>
+          <DeckSkeleton />
+        </DeckStage>
+      ) : loadMoreError ? (
+        <div className="rounded-3xl border border-ink/[0.06] bg-white shadow-card">
+          <EmptyState
+            icon={RefreshCw}
+            tone="royal"
+            title="We couldn’t load more profiles"
+            description={loadMoreError}
+            action={
+              <Button variant="primary" icon={RefreshCw} onClick={retryRefill}>
+                Try again
               </Button>
-            ) : (
-              <p className="text-[11px] font-medium text-ink/35">
-                You’ve reached the end of this selection. New members join every day.
-              </p>
-            )}
-            {meta?.total ? (
-              <p className="text-[10px] text-ink/30">
-                Showing {profiles.length} of {meta.total} profiles that match this feed.
-              </p>
-            ) : null}
-          </div>
-        </>
+            }
+            secondaryAction={
+              <Button variant="outline" icon={SlidersHorizontal} onClick={() => setFiltersOpen(true)}>
+                Adjust filters
+              </Button>
+            }
+          />
+        </div>
       ) : (
         <div className="rounded-3xl border border-ink/[0.06] bg-white shadow-card">
           <EmptyState
@@ -309,7 +348,7 @@ export default function DiscoverPage() {
             description={
               filterCount
                 ? 'Try widening the age range, removing a city, or choosing fewer shared interests. Your saved preferences are always the fallback.'
-                : 'You have seen everyone in this selection for now. Adjust your preferences, check back later, or refresh to look again.'
+                : 'You have swiped through everyone in this selection for now. Adjust your preferences, check back later, or refresh to look again.'
             }
             action={
               filterCount ? (
@@ -317,16 +356,7 @@ export default function DiscoverPage() {
                   Clear filters
                 </Button>
               ) : (
-                <Button
-                  variant="primary"
-                  icon={RefreshCw}
-                  onClick={() => {
-                    setLoading(true);
-                    fetchFeed(1, false, filters)
-                      .catch((error) => toast.error(apiErrorMessage(error)))
-                      .finally(() => setLoading(false));
-                  }}
-                >
+                <Button variant="primary" icon={RefreshCw} onClick={refreshDiscovery}>
                   Refresh discovery
                 </Button>
               )
@@ -358,7 +388,6 @@ export default function DiscoverPage() {
         disabled={Boolean(busy.userId)}
         onLike={(profile) => act(profile, 'like')}
         onPass={(profile) => act(profile, 'pass')}
-        onSuperLike={(profile) => act(profile, 'superlike')}
         onReport={(profile) => setReportTarget(profile)}
         onBlock={(profile) => setBlockTarget(profile)}
       />
@@ -385,6 +414,22 @@ export default function DiscoverPage() {
         conversationId={celebration?.conversationId}
         onClose={() => setCelebration(null)}
       />
+    </div>
+  );
+}
+
+function DeckStage({ children }) {
+  return (
+    <div className="relative overflow-hidden rounded-[34px] border border-ink/[0.06] bg-gradient-to-b from-royal-50/70 via-white to-gold-50/60 px-3 pb-6 pt-6 shadow-card sm:px-8 sm:pb-8 sm:pt-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-20 top-8 h-56 w-56 rounded-full bg-royal-100/50 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 bottom-0 h-60 w-60 rounded-full bg-gold-100/60 blur-3xl"
+      />
+      <div className="relative">{children}</div>
     </div>
   );
 }

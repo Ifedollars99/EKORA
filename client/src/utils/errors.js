@@ -1,10 +1,13 @@
 export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  return (
-    error?.response?.data?.message ||
-    error?.response?.data?.error ||
-    error?.message ||
-    fallback
-  );
+  const data = error?.response?.data;
+  if (data?.message) return data.message;
+  if (typeof data?.error === 'string') return data.error;
+  const status = error?.response?.status;
+  if (status >= 500) return 'Something went wrong on our side. Please try again.';
+  if (!error?.response) {
+    return 'We could not reach the server. Check your connection and try again.';
+  }
+  return error?.message || fallback;
 }
 
 export function apiErrorCode(error) {

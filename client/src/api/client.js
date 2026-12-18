@@ -4,9 +4,9 @@ const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL || '';
 const apiOrigin = API_BASE.startsWith('http') ? new URL(API_BASE).origin : '';
 
-export const TOKEN_KEY = 'mmk_token';
-export const REGISTRATION_TOKEN_KEY = 'mmk_registration_token';
-export const PENDING_AUTH_KEY = 'mmk_pending_auth';
+export const TOKEN_KEY = 'ekora_token';
+export const REGISTRATION_TOKEN_KEY = 'ekora_registration_token';
+export const PENDING_AUTH_KEY = 'ekora_pending_auth';
 
 export const socketBaseUrl = configuredSocketUrl || apiOrigin || undefined;
 
@@ -64,7 +64,7 @@ api.interceptors.response.use(
     if (status === 401 && hadToken && sessionCodes.has(code)) {
       clearStoredToken();
       window.dispatchEvent(
-        new CustomEvent('mmk:session-expired', {
+        new CustomEvent('ekora:session-expired', {
           detail: { message: error.response?.data?.message || 'Your session has expired. Please sign in again.' },
         })
       );

@@ -10,14 +10,14 @@ export const getMyMembership = asyncHandler(async (req, res) => {
 });
 
 export const getPlans = asyncHandler(async (_req, res) => {
-  const plans = Object.values(MEMBERSHIP_PLANS).map(({ key, name, priceNgn, interval, tagline, features, superLikesPerDay }) => ({
+  const plans = Object.values(MEMBERSHIP_PLANS).map(({ key, name, priceNgn, interval, tagline, features, messagesPerDay }) => ({
     key,
     name,
     priceNgn,
     interval,
     tagline,
     features,
-    superLikesPerDay,
+    messagesPerDay,
   }));
   res.json({
     success: true,
@@ -25,7 +25,7 @@ export const getPlans = asyncHandler(async (_req, res) => {
       plans,
       currency: 'NGN',
       paymentsEnabled: false,
-      note: 'MMK membership payments will launch securely through Paystack. No payment is collected today.',
+      note: 'EKORA membership payments will launch securely through Paystack. No payment is collected today.',
     },
   });
 });

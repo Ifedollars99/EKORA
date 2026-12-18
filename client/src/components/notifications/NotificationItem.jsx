@@ -1,15 +1,15 @@
-import { Bell, BadgeCheck, Flame, Heart, MessageCircle, ShieldAlert, Sparkles, Star, UsersRound } from 'lucide-react';
+import { Bell, BadgeCheck, Flame, Gift, Heart, MessageCircle, ShieldAlert, Sparkles, UsersRound } from 'lucide-react';
 import { formatRelative } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
 const icons = {
   like: { Icon: Heart, className: 'bg-rose-50 text-rose-600' },
-  superlike: { Icon: Star, className: 'bg-gold-50 text-gold-600' },
   match: { Icon: Sparkles, className: 'bg-royal-50 text-royal-600' },
   message: { Icon: MessageCircle, className: 'bg-royal-50 text-royal-600' },
   verification: { Icon: BadgeCheck, className: 'bg-emerald-50 text-emerald-600' },
   moderation: { Icon: ShieldAlert, className: 'bg-amber-50 text-amber-600' },
   community: { Icon: UsersRound, className: 'bg-gold-50 text-gold-600' },
+  gift: { Icon: Gift, className: 'bg-gold-50 text-gold-700' },
   streak: { Icon: Flame, className: 'bg-orange-50 text-orange-600' },
   system: { Icon: Bell, className: 'bg-ink/[0.05] text-ink/50' },
 };

@@ -6,9 +6,9 @@ import {
   Gem,
   HeartHandshake,
   Info,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
-  Star,
   Zap,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -91,6 +91,7 @@ export default function MembershipPage() {
 
   const currentPlan = data?.plan || 'free';
   const membership = data?.membership || {};
+  const messaging = data?.messaging || null;
   const pendingPlan = joinedPlan || data?.pendingInterest?.plan || '';
   const currentDetails = MEMBERSHIP_PLANS[currentPlan] || MEMBERSHIP_PLANS.free;
 
@@ -113,7 +114,7 @@ export default function MembershipPage() {
       <PageHeader
         eyebrow="Intentional, not exclusive"
         title="Membership"
-        description="MMK works beautifully on Free. Gold and Premium add more visibility and flexibility for members who want to go further."
+        description="EKORA works beautifully on Free. Gold and Premium add more visibility and flexibility for members who want to go further."
         actions={
           <Button variant="outline" icon={ShieldCheck} onClick={() => navigate('/guidelines')}>
             Safety is always free
@@ -150,8 +151,10 @@ export default function MembershipPage() {
               {currentDetails.description}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <StaticChip tone="gold" icon={Star} className="bg-gold-400/15 text-gold-200">
-                {membership.superLikesRemaining ?? 0} Super Likes left
+              <StaticChip tone="gold" icon={MessageCircle} className="bg-gold-400/15 text-gold-200">
+                {messaging?.unlimited
+                  ? 'Unlimited messaging'
+                  : `${messaging?.remaining ?? 5} of ${messaging?.limit ?? 5} messages left today`}
               </StaticChip>
               <StaticChip tone="royal" icon={Zap} className="bg-white/10 text-white/70">
                 {membership.boostsRemaining ?? 0} boosts available
@@ -171,8 +174,12 @@ export default function MembershipPage() {
                 value={membership.expiresAt ? formatDate(membership.expiresAt) : 'No renewal on Free'}
               />
               <SnapshotLine
-                label="Super Likes"
-                value={membership.superLikesRemaining ? `${membership.superLikesRemaining} remaining today` : 'Refreshes daily'}
+                label="Messages today"
+                value={
+                  messaging?.unlimited
+                    ? 'Unlimited'
+                    : `${messaging?.remaining ?? 5} of ${messaging?.limit ?? 5} left`
+                }
               />
               <SnapshotLine
                 label="Profile boosts"
@@ -276,7 +283,7 @@ export default function MembershipPage() {
                   onClick={() => joinLaunchList(planKey)}
                   className="w-full"
                 >
-                  Join {plan.name.replace('MMK ', '')} launch list
+                  Join {plan.name.replace('EKORA ', '')} launch list
                 </Button>
               );
             }
@@ -351,12 +358,12 @@ export default function MembershipPage() {
 
                 {planKey === 'gold' ? (
                   <div className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-gold-100/60 px-3 py-2 text-[9px] font-bold text-gold-800/70">
-                    <Star size={10} /> {plan.superLikesPerDay} Super Likes every day · {plan.boostsPerMonth} boost monthly
+                    <MessageCircle size={10} /> Unlimited messaging · {plan.boostsPerMonth} boost monthly
                   </div>
                 ) : null}
                 {planKey === 'premium' ? (
                   <div className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-[9px] font-bold text-white/55">
-                    <Star size={10} className="text-gold-300" /> {plan.superLikesPerDay} Super Likes every day · {plan.boostsPerMonth} boosts monthly
+                    <MessageCircle size={10} className="text-gold-300" /> Unlimited messaging · {plan.boostsPerMonth} boosts monthly
                   </div>
                 ) : null}
                 {planKey === 'free' ? (
@@ -428,7 +435,7 @@ export default function MembershipPage() {
           <div>
             <p className="text-[12px] font-bold text-ink">We’ll tell you before payments open.</p>
             <p className="mt-0.5 text-[10px] leading-relaxed text-ink/40">
-              Launch-list members get a notification in MMK. No card is stored, and nothing is charged today.
+              Launch-list members get a notification in EKORA. No card is stored, and nothing is charged today.
             </p>
           </div>
         </div>

@@ -24,7 +24,7 @@ function Detail({ icon: Icon, label, value }) {
 
 export default function CommunityMemberModal({ open, onClose, member, communityName }) {
   if (!member) return null;
-  const name = `${member.firstName || 'MMK member'}${member.lastInitial ? ` ${member.lastInitial}.` : ''}`;
+  const name = `${member.firstName || 'EKORA member'}${member.lastInitial ? ` ${member.lastInitial}.` : ''}`;
   const location = [member.city, member.state].filter(Boolean).join(', ');
   const joined = member.joinedAt
     ? formatDate(member.joinedAt, 'MMMM yyyy')

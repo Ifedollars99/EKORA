@@ -905,7 +905,7 @@ export const inviteMember = asyncHandler(async (req, res) => {
     actor: req.user._id,
     type: 'community',
     title: `Invitation to ${community.name}`,
-    body: message || 'You have been invited to join a private MMK community.',
+    body: message || 'You have been invited to join a private EKORA community.',
     link: '/communities?tab=invitations',
   });
   emitToUser(invitee._id, 'community:invitation', { invitationId: String(invitation._id) });
@@ -943,7 +943,7 @@ export const getSentInvitations = asyncHandler(async (req, res) => {
           ...base,
           invitee: {
             userId: String(invitee?._id || ''),
-            firstName: profile?.firstName || 'MMK member',
+            firstName: profile?.firstName || 'EKORA member',
             lastInitial: profile?.lastName ? profile.lastName.charAt(0).toUpperCase() : '',
             photo: profile?.photos?.find((item) => item.isPrimary)?.url || profile?.photos?.[0]?.url || null,
             city: profile?.city || '',

@@ -24,7 +24,7 @@ export async function connectDB() {
         launchTimeout: 120000,
       },
     });
-    uri = memoryServer.getUri('mmk_matchmaking');
+    uri = memoryServer.getUri('ekora');
     console.log('[db] Embedded MongoDB ready. Development data is stored under server/data/db.');
   }
 

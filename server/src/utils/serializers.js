@@ -1,4 +1,6 @@
 import { isUserOnline } from '../sockets/presence.js';
+import { MEMBERSHIP_PLANS } from './constants.js';
+import { profileIntentions } from './intentions.js';
 
 const tierFor = (user) => {
   const plan = user?.membership?.plan || 'free';
@@ -34,6 +36,7 @@ export function serializePublicProfile(profile, user, options = {}) {
   const photos = approvedPhotos(profile, owner);
   const showPresence = profile.visibility?.showOnlineStatus !== false;
   const online = showPresence ? isUserOnline(user?._id || profile.user) : false;
+  const intentions = profileIntentions(profile);
 
   return {
     id: String(profile._id),
@@ -52,7 +55,8 @@ export function serializePublicProfile(profile, user, options = {}) {
     maritalStatus: profile.maritalStatus,
     bio: profile.bio,
     interests: profile.interests || [],
-    relationshipIntent: profile.relationshipIntent,
+    relationshipIntents: intentions,
+    relationshipIntent: intentions[0] || null,
     heightCm: profile.heightCm || null,
     lifestyle: profile.lifestyle || {},
     preferences: owner ? profile.preferences : undefined,
@@ -78,6 +82,7 @@ export function serializePublicProfile(profile, user, options = {}) {
 }
 
 export function serializeSelf(user, profile) {
+  const plan = user.membership?.plan || 'free';
   return {
     id: String(user._id),
     phone: user.phone,
@@ -87,10 +92,10 @@ export function serializeSelf(user, profile) {
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
     membership: {
-      plan: user.membership?.plan || 'free',
+      plan,
       since: user.membership?.since || null,
       expiresAt: user.membership?.expiresAt || null,
-      superLikesRemaining: user.membership?.superLikesRemaining || 0,
+      messagesPerDay: MEMBERSHIP_PLANS[plan]?.messagesPerDay ?? null,
       boostsRemaining: user.membership?.boostsRemaining || 0,
     },
     profile: profile ? serializePublicProfile(profile, user, { owner: true, viewerId: user._id }) : null,

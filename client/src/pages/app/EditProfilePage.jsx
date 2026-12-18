@@ -67,7 +67,11 @@ function profileToForm(profile) {
     religion: profile?.religion || 'prefer-not-say',
     maritalStatus: profile?.maritalStatus || '',
     heightCm: profile?.heightCm || '',
-    relationshipIntent: profile?.relationshipIntent || '',
+    relationshipIntents: Array.isArray(profile?.relationshipIntents)
+      ? profile.relationshipIntents
+      : profile?.relationshipIntent
+        ? [profile.relationshipIntent]
+        : [],
     bio: profile?.bio || '',
     interests: profile?.interests || [],
     lifestyle: {
@@ -146,6 +150,11 @@ export default function EditProfilePage() {
 
   const onSave = async (form) => {
     setSaveError('');
+    if (!form.relationshipIntents?.length) {
+      setError('relationshipIntents', { message: 'Choose at least one option.' });
+      toast.error('Choose at least one thing you are looking for.');
+      return;
+    }
     if (!form.interests.length) {
       setError('interests', { message: 'Choose at least one interest.' });
       toast.error('Choose at least one interest before saving.');
@@ -168,7 +177,7 @@ export default function EditProfilePage() {
       religion: form.religion,
       maritalStatus: form.maritalStatus,
       heightCm: form.heightCm,
-      relationshipIntent: form.relationshipIntent,
+      relationshipIntents: form.relationshipIntents,
       bio: form.bio,
       interests: form.interests,
       lifestyle: form.lifestyle,
@@ -332,7 +341,7 @@ export default function EditProfilePage() {
               icon={MapPin}
               eyebrow="Your everyday life"
               title="Where life happens"
-              description="Location helps MMK bring nearby, compatible people into your discovery."
+              description="Location helps EKORA bring nearby, compatible people into your discovery."
             />
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field label="State" htmlFor="state" error={errors.state?.message} required>
@@ -465,21 +474,31 @@ export default function EditProfilePage() {
               description="The details that help someone decide whether to say hello."
             />
             <div className="mt-5">
-              <Field label="What are you looking for?" error={errors.relationshipIntent?.message} required>
+              <Field
+                label="What are you looking for?"
+                error={errors.relationshipIntents?.message}
+                hint="Select all that apply. At least one is required."
+                required
+              >
                 <div className="grid gap-2 sm:grid-cols-2">
                   {INTENTIONS.map((option) => {
                     const Icon = intentIcons[option.value] || Heart;
-                    const active = values.relationshipIntent === option.value;
+                    const active = values.relationshipIntents?.includes(option.value);
                     return (
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() =>
-                          setValue('relationshipIntent', option.value, {
+                        aria-pressed={active}
+                        onClick={() => {
+                          const current = values.relationshipIntents || [];
+                          const next = active
+                            ? current.filter((item) => item !== option.value)
+                            : [...current, option.value];
+                          setValue('relationshipIntents', next, {
                             shouldDirty: true,
                             shouldValidate: true,
-                          })
-                        }
+                          });
+                        }}
                         className={cn(
                           'flex items-start gap-3 rounded-2xl border p-3.5 text-left transition',
                           active
@@ -507,7 +526,10 @@ export default function EditProfilePage() {
                 </div>
                 <input
                   type="hidden"
-                  {...register('relationshipIntent', { required: 'Choose what you are looking for.' })}
+                  {...register('relationshipIntents', {
+                    validate: (value) =>
+                      (Array.isArray(value) && value.length > 0) || 'Choose at least one option.',
+                  })}
                 />
               </Field>
             </div>

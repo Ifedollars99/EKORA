@@ -79,7 +79,7 @@ export const createReport = asyncHandler(async (req, res) => {
     recipient: req.user._id,
     type: 'system',
     title: 'Report received',
-    body: 'Thank you for helping keep MMK safe. Our safety team will review this report confidentially.',
+    body: 'Thank you for helping keep EKORA safe. Our safety team will review this report confidentially.',
     link: '/guidelines',
   });
 

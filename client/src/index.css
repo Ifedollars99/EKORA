@@ -208,6 +208,20 @@
   }
 }
 
+@keyframes gift-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+.gift-float {
+  animation: gift-float 3.2s ease-in-out infinite;
+}
+
 @layer utilities {
   .text-shadow {
     text-shadow: 0 2px 20px rgba(7, 18, 36, 0.45);

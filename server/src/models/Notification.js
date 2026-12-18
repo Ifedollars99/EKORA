@@ -8,7 +8,6 @@ const notificationSchema = new mongoose.Schema(
       type: String,
       enum: [
         'like',
-        'superlike',
         'match',
         'message',
         'system',
@@ -17,6 +16,7 @@ const notificationSchema = new mongoose.Schema(
         'community',
         'story',
         'streak',
+        'gift',
       ],
       required: true,
     },

@@ -107,8 +107,8 @@ export function parseDateOfBirth(value, { required = true } = {}) {
   }
   const age = calculateAge(dob);
   if (age < 18) {
-    throw new AppError('You must be at least 18 years old to join MMK Matchmaking.', 422, 'UNDERAGE', {
-      dob: 'MMK Matchmaking is strictly for adults aged 18 and above.',
+    throw new AppError('You must be at least 18 years old to join EKORA.', 422, 'UNDERAGE', {
+      dob: 'EKORA is strictly for adults aged 18 and above.',
     });
   }
   if (age > 100) {
@@ -277,13 +277,41 @@ export function parseProfileFields(source = {}, { partial = false } = {}) {
   const bio = textField(source.bio, 'Bio', { required: !partial, min: 30, max: 600 });
   if (bio) profile.bio = bio;
 
-  const intent = enumField(
-    source.relationshipIntent ?? source.intention,
-    'relationship intention',
-    INTENTION_VALUES,
-    { required: !partial }
-  );
-  if (intent) profile.relationshipIntent = intent;
+  const rawIntents =
+    source.relationshipIntents !== undefined
+      ? source.relationshipIntents
+      : source.relationshipIntent !== undefined
+        ? source.relationshipIntent
+        : source.intention;
+
+  if (rawIntents !== undefined) {
+    const intents = [
+      ...new Set(
+        parseArray(rawIntents)
+          .map((item) => String(item).trim().toLowerCase())
+          .filter(Boolean)
+      ),
+    ];
+    if (!intents.length) {
+      throw new AppError('Choose at least one relationship intention.', 422, 'VALIDATION_ERROR', {
+        relationshipIntents: 'Choose at least one relationship intention.',
+        relationshipIntent: 'Choose what you are looking for.',
+      });
+    }
+    if (intents.some((item) => !INTENTION_VALUES.includes(item))) {
+      throw new AppError('Choose valid relationship intentions.', 422, 'VALIDATION_ERROR', {
+        relationshipIntents: 'Choose valid relationship intentions.',
+        relationshipIntent: 'Choose valid relationship intentions.',
+      });
+    }
+    profile.relationshipIntents = intents;
+    profile.relationshipIntent = intents[0];
+  } else if (!partial) {
+    throw new AppError('Choose at least one relationship intention.', 422, 'VALIDATION_ERROR', {
+      relationshipIntents: 'Choose at least one relationship intention.',
+      relationshipIntent: 'Choose what you are looking for.',
+    });
+  }
 
   if (source.interests !== undefined) {
     const interests = [...new Set(parseArray(source.interests).map((item) => cleanText(item)))];

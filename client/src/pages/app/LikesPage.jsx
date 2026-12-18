@@ -9,7 +9,6 @@ import {
   Send,
   ShieldOff,
   Sparkles,
-  Star,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -24,6 +23,8 @@ import CompatibilityRing from '../../components/profile/CompatibilityRing';
 import ProfileDetailsModal from '../../components/profile/ProfileDetailsModal';
 import ReportModal from '../../components/profile/ReportModal';
 import MatchCelebration from '../../components/profile/MatchCelebration';
+import SectionNav from '../../components/layout/SectionNav';
+import { matchSections } from '../../components/layout/navigation';
 import { blocksApi, likesApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAppData } from '../../context/AppDataContext';
@@ -33,7 +34,7 @@ import { cn } from '../../utils/cn';
 
 export default function LikesPage() {
   const navigate = useNavigate();
-  const { setCounts, refreshCounts } = useAppData();
+  const { refreshCounts } = useAppData();
   const [tab, setTab] = useState('received');
   const [received, setReceived] = useState([]);
   const [sent, setSent] = useState([]);
@@ -94,9 +95,6 @@ export default function LikesPage() {
     try {
       const response = await likesApi.act(profile.userId, type);
       const data = response.data || {};
-      if (data.superLikesRemaining !== undefined) {
-        setCounts((current) => ({ ...current, superLikesRemaining: data.superLikesRemaining }));
-      }
       if (type === 'pass') {
         setReceived((current) => current.filter((item) => item.profile.userId !== profile.userId));
         toast('Passed. They won’t appear in your likes again.', { icon: '👋' });
@@ -113,7 +111,7 @@ export default function LikesPage() {
             item.profile.userId === profile.userId ? { ...item, viewerAction: type } : item
           )
         );
-        toast.success(type === 'superlike' ? 'Super Like sent.' : 'Like sent.');
+        toast.success('Like sent.');
       }
       if (selected?.userId === profile.userId) setSelected(null);
       refreshCounts();
@@ -162,6 +160,8 @@ export default function LikesPage() {
 
   return (
     <div className="space-y-6">
+      <SectionNav items={matchSections} label="Matches sections" />
+
       <PageHeader
         eyebrow="Interest, both ways"
         title="Likes"
@@ -179,11 +179,6 @@ export default function LikesPage() {
           {tab === 'received' && receivedMeta?.newCount ? (
             <Badge tone="gold" size="sm" icon={Sparkles}>
               {receivedMeta.newCount} new
-            </Badge>
-          ) : null}
-          {tab === 'received' && receivedMeta?.superLikeCount ? (
-            <Badge tone="royal" size="sm" icon={Star}>
-              {receivedMeta.superLikeCount} Super Like{receivedMeta.superLikeCount === 1 ? '' : 's'}
             </Badge>
           ) : null}
           {tab === 'sent' ? (
@@ -231,15 +226,9 @@ export default function LikesPage() {
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-ink via-ink/10 to-transparent" />
                   <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                    {like.type === 'superlike' ? (
-                      <Badge tone="gold" size="sm" icon={Star}>
-                        Super Like
-                      </Badge>
-                    ) : (
-                      <Badge tone="white" size="sm" icon={Heart}>
-                        Liked you
-                      </Badge>
-                    )}
+                    <Badge tone="white" size="sm" icon={Heart}>
+                      Liked you
+                    </Badge>
                     {like.isNew ? (
                       <Badge tone="royal" size="sm">
                         New
@@ -262,7 +251,7 @@ export default function LikesPage() {
                         {[profile.city, profile.state].filter(Boolean).join(', ')}
                       </span>
                       <span className="mt-1 block text-[9px] font-medium uppercase tracking-wide text-white/35">
-                        {like.type === 'superlike' ? 'Super Liked' : 'Liked'} {formatRelative(like.likedAt)}
+                        Liked {formatRelative(like.likedAt)}
                       </span>
                     </span>
                     {profile.compatibility ? (
@@ -274,7 +263,7 @@ export default function LikesPage() {
                 <div className="space-y-2 p-3">
                   <div className="flex items-center justify-between gap-2 px-1">
                     <p className="truncate text-[10px] font-semibold text-ink/45">
-                      {profile.occupation || 'MMK member'}
+                      {profile.occupation || 'EKORA member'}
                     </p>
                     {alreadyLiked ? (
                       <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-emerald-700">
@@ -346,7 +335,7 @@ export default function LikesPage() {
             title={tab === 'received' ? 'No likes waiting right now' : 'You haven’t sent any likes yet'}
             description={
               tab === 'received'
-                ? 'When someone likes or Super Likes you, they will appear here. Keep your profile fresh and check back soon.'
+                ? 'When someone likes you, they will appear here. Keep your profile fresh and check back soon.'
                 : 'Explore discovery and like the people who feel right. Your sent likes will be listed here.'
             }
             action={
@@ -371,7 +360,6 @@ export default function LikesPage() {
         onClose={() => setSelected(null)}
         profile={selected}
         showActions={tab === 'received' && !selected?.viewerAction}
-        allowSuperLike={false}
         busy={busy.userId === selected?.userId ? busy.action : ''}
         disabled={Boolean(busy.userId)}
         onLike={(profile) => act(profile, 'like')}

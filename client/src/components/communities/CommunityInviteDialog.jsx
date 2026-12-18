@@ -134,7 +134,7 @@ export default function CommunityInviteDialog({ open, onClose, community, onInvi
               icon={UsersRound}
               tone="royal"
               title="Start with a name"
-              description="Search the MMK member directory. Invite people you already know or think would add something thoughtful to the room."
+              description="Search the EKORA member directory. Invite people you already know or think would add something thoughtful to the room."
               className="py-9"
             />
           ) : searching && !candidates.length ? (
@@ -180,7 +180,7 @@ export default function CommunityInviteDialog({ open, onClose, community, onInvi
                         ) : null}
                       </span>
                       <span className="mt-0.5 block truncate text-[10px] text-ink/40">
-                        {[candidate.city, candidate.state].filter(Boolean).join(', ') || 'MMK member'}
+                        {[candidate.city, candidate.state].filter(Boolean).join(', ') || 'EKORA member'}
                         {candidate.age ? ` · ${candidate.age}` : ''}
                       </span>
                     </span>
@@ -203,7 +203,7 @@ export default function CommunityInviteDialog({ open, onClose, community, onInvi
               icon={Search}
               tone="neutral"
               title="No matching member"
-              description="Try a different name, or check the spelling. Only active MMK members who are not already in the community appear here."
+              description="Try a different name, or check the spelling. Only active EKORA members who are not already in the community appear here."
               className="py-9"
             />
           )}

@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import config from '../config/env.js';
 import { connectDB, disconnectDB } from '../config/db.js';
 import Block from '../models/Block.js';
+import CoinPurchase from '../models/CoinPurchase.js';
+import CoinTransaction from '../models/CoinTransaction.js';
 import Community from '../models/Community.js';
 import CommunityInvitation from '../models/CommunityInvitation.js';
 import CommunityJoinRequest from '../models/CommunityJoinRequest.js';
@@ -10,6 +12,8 @@ import CommunityMessage from '../models/CommunityMessage.js';
 import CommunityStreak from '../models/CommunityStreak.js';
 import CommunityStreakActivity from '../models/CommunityStreakActivity.js';
 import Conversation from '../models/Conversation.js';
+import Gift from '../models/Gift.js';
+import GiftCatalog from '../models/GiftCatalog.js';
 import Like from '../models/Like.js';
 import Match from '../models/Match.js';
 import Message from '../models/Message.js';
@@ -25,6 +29,7 @@ import Streak from '../models/Streak.js';
 import StreakActivity from '../models/StreakActivity.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
+import Wallet from '../models/Wallet.js';
 import {
   STREAK_MILESTONES,
   getDailyChallenge,
@@ -33,6 +38,7 @@ import {
   shiftDayKey,
 } from '../services/streakService.js';
 import { calculateProfileCompletion } from '../utils/profileCompletion.js';
+import { GIFT_CATALOG_SEED } from '../utils/constants.js';
 import { ensureCommunityAssets } from './communityAssets.js';
 import {
   SEED_COMMUNITIES,
@@ -77,9 +83,7 @@ function membershipFor(plan) {
     plan,
     since: atDaysAgo(12),
     expiresAt: expires,
-    superLikesRemaining: plan === 'premium' ? 10 : plan === 'gold' ? 5 : 1,
     boostsRemaining: plan === 'premium' ? 2 : plan === 'gold' ? 1 : 0,
-    lastAllowanceAt: new Date(),
     lastBoostAt: new Date(),
   };
 }
@@ -113,7 +117,8 @@ async function createAccount({ person, phone, role = 'user', createdAt, lastActi
     maritalStatus: person.maritalStatus,
     bio: person.bio,
     interests: person.interests,
-    relationshipIntent: person.relationshipIntent,
+    relationshipIntents: person.relationshipIntents,
+    relationshipIntent: person.relationshipIntents?.[0],
     heightCm: person.heightCm,
     lifestyle: person.lifestyle,
     preferences: person.preferences,
@@ -146,13 +151,9 @@ async function createAccount({ person, phone, role = 'user', createdAt, lastActi
 }
 
 async function ensureLike(fromId, toId, type = 'like', createdAt = new Date()) {
-  const existing = await Like.findOne({ from: fromId, to: toId });
-  // Never let a seeded match downgrade an intentional Super Like to a regular
-  // like when it backfills the reciprocal likes for a conversation.
-  const resolvedType = existing?.type === 'superlike' && type === 'like' ? 'superlike' : type;
   return Like.findOneAndUpdate(
     { from: fromId, to: toId },
-    { $set: { type: resolvedType, viewedByRecipient: false, createdAt } },
+    { $set: { type, viewedByRecipient: false, createdAt } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 }
@@ -578,6 +579,367 @@ async function seedCommunityStreaks(accounts, communities) {
   }
 }
 
+const SEED_GIFTS = [
+  {
+    key: 'kemi-emeka-rose',
+    from: 'kemi',
+    to: 'emeka',
+    recipientType: 'match',
+    matchKey: 'kemi:emeka',
+    giftKey: 'rose',
+    message: 'For the jollof research. You may be onto something.',
+    daysAgo: 1,
+    hoursAgo: 2,
+  },
+  {
+    key: 'emeka-kemi-coffee',
+    from: 'emeka',
+    to: 'kemi',
+    recipientType: 'match',
+    matchKey: 'kemi:emeka',
+    giftKey: 'coffee',
+    message: 'A proper conversation, whenever you are free.',
+    daysAgo: 0,
+    hoursAgo: 6,
+  },
+  {
+    key: 'amara-ibrahim-hearts',
+    from: 'amara',
+    to: 'ibrahim',
+    recipientType: 'match',
+    matchKey: 'amara:ibrahim',
+    giftKey: 'hearts',
+    message: 'Thursday evening is still yours.',
+    daysAgo: 2,
+    hoursAgo: 3,
+  },
+  {
+    key: 'seyi-zainab-flowers',
+    from: 'seyi',
+    to: 'zainab',
+    recipientType: 'match',
+    matchKey: 'zainab:seyi',
+    giftKey: 'flowers',
+    message: 'The turban photo deserved more than a like.',
+    daysAgo: 1,
+    hoursAgo: 5,
+  },
+  {
+    key: 'tolu-damilare-teddy',
+    from: 'tolu',
+    to: 'damilare',
+    recipientType: 'match',
+    matchKey: 'tolu:damilare',
+    giftKey: 'teddy',
+    message: 'Evidence accepted, Arsenal fan.',
+    daysAgo: 3,
+  },
+  {
+    key: 'yetunde-kemi-hearts',
+    from: 'yetunde',
+    to: 'kemi',
+    recipientType: 'friend',
+    giftKey: 'hearts',
+    message: 'Loved your Sunday answer. Sending a little warmth.',
+    daysAgo: 1,
+    hoursAgo: 9,
+  },
+  {
+    key: 'kemi-amara-crown',
+    from: 'kemi',
+    to: 'amara',
+    recipientType: 'community_admin',
+    communityKey: 'supper-club',
+    giftKey: 'crown',
+    message: 'Thank you for keeping our table warm and organised.',
+    daysAgo: 0,
+    hoursAgo: 12,
+  },
+  {
+    key: 'halima-ngozi-flowers',
+    from: 'halima',
+    to: 'ngozi',
+    recipientType: 'community_admin',
+    communityKey: 'faith-purpose',
+    giftKey: 'flowers',
+    message: 'Thank you for holding this space with such gentleness.',
+    daysAgo: 2,
+    hoursAgo: 5,
+  },
+  {
+    key: 'kemi-supper-trophy',
+    from: 'kemi',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'supper-club',
+    giftKey: 'golden-trophy',
+    message: 'For five beautiful days of showing up together.',
+    daysAgo: 2,
+    hoursAgo: 1,
+  },
+  {
+    key: 'tunde-supper-coffee',
+    from: 'tunde',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'supper-club',
+    giftKey: 'coffee',
+    message: 'Sunday brunch funds. Use them wisely.',
+    daysAgo: 1,
+    hoursAgo: 4,
+  },
+  {
+    key: 'simi-supper-rose',
+    from: 'simi',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'supper-club',
+    giftKey: 'rose',
+    message: 'The recipe thread this week was exceptional.',
+    daysAgo: 0,
+    hoursAgo: 5,
+  },
+  {
+    key: 'zainab-tech-fireworks',
+    from: 'zainab',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'tech-builders',
+    giftKey: 'fireworks',
+    message: 'Launch week deserves a proper celebration.',
+    daysAgo: 1,
+    hoursAgo: 2,
+  },
+  {
+    key: 'emeka-tech-trophy',
+    from: 'emeka',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'tech-builders',
+    giftKey: 'golden-trophy',
+    message: 'For everyone who shipped something this month.',
+    daysAgo: 3,
+    hoursAgo: 4,
+  },
+  {
+    key: 'fatima-faith-diamond',
+    from: 'fatima',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'faith-purpose',
+    giftKey: 'diamond',
+    message: 'A small shine for a space that gives me so much.',
+    daysAgo: 2,
+    hoursAgo: 8,
+  },
+  {
+    key: 'ngozi-faith-luxury',
+    from: 'ngozi',
+    to: null,
+    recipientType: 'community',
+    communityKey: 'faith-purpose',
+    giftKey: 'luxury-box',
+    message: 'Grateful for every honest prayer and check-in.',
+    daysAgo: 0,
+    hoursAgo: 9,
+  },
+];
+
+async function seedGiftEconomy(accounts, communities, matches, admin) {
+  // Catalogue prices are seed defaults only. The database remains the single
+  // source of truth once an administrator edits them.
+  await GiftCatalog.bulkWrite(
+    GIFT_CATALOG_SEED.map((item) => ({
+      updateOne: {
+        filter: { key: item.key },
+        update: {
+          $set: {
+            name: item.name,
+            description: item.description,
+            category: item.category,
+            priceCoins: item.priceCoins,
+            icon: item.icon,
+            animation: item.animation,
+            active: true,
+            sortOrder: item.sortOrder,
+            updatedBy: admin._id,
+          },
+          $setOnInsert: { key: item.key, createdBy: admin._id },
+        },
+        upsert: true,
+      },
+    }))
+  );
+  const catalog = await GiftCatalog.find({});
+  const catalogByKey = new Map(catalog.map((item) => [item.key, item]));
+
+  const startingBalances = {
+    kemi: 6000,
+    emeka: 4000,
+    ngozi: 4000,
+    zainab: 3000,
+    amara: 2500,
+    tolu: 2000,
+    fatima: 2000,
+    default: 1200,
+  };
+  const walletState = new Map();
+
+  for (const [key, account] of Object.entries(accounts)) {
+    const balance = startingBalances[key] ?? startingBalances.default;
+    const openedAt = atDaysAgo(25);
+    const wallet = await Wallet.create({
+      user: account.user._id,
+      balance,
+      totalPurchased: 0,
+      totalSpent: 0,
+      lastActivityAt: openedAt,
+      createdAt: openedAt,
+      updatedAt: openedAt,
+    });
+    await Wallet.collection.updateOne(
+      { _id: wallet._id },
+      { $set: { createdAt: openedAt, updatedAt: openedAt, lastActivityAt: openedAt } }
+    );
+
+    // Seeded balances are honest bonus credits, never fake Paystack payments.
+    const bonus = await CoinTransaction.create({
+      user: account.user._id,
+      idempotencyKey: `seed:bonus:${account.user._id}`,
+      type: 'bonus',
+      amount: balance,
+      balanceAfter: balance,
+      description: 'Welcome bonus credits for the demo wallet',
+      metadata: { seeded: true },
+    });
+    await CoinTransaction.collection.updateOne(
+      { _id: bonus._id },
+      { $set: { createdAt: openedAt, updatedAt: openedAt } }
+    );
+    walletState.set(key, { balance, totalSpent: 0 });
+  }
+
+  const notifications = [];
+  for (const definition of SEED_GIFTS) {
+    const senderAccount = accounts[definition.from];
+    const recipientAccount = definition.to ? accounts[definition.to] : null;
+    const community = definition.communityKey ? communities[definition.communityKey] : null;
+    const catalogItem = catalogByKey.get(definition.giftKey);
+    if (!senderAccount || !catalogItem) continue;
+    if (definition.recipientType !== 'community' && !recipientAccount) continue;
+    if (['community', 'community_admin'].includes(definition.recipientType) && !community) continue;
+
+    const sentAt = atDaysAgo(definition.daysAgo, definition.hoursAgo || 0);
+    const match = definition.matchKey ? matches[definition.matchKey]?.match : null;
+    const giftId = new mongoose.Types.ObjectId();
+    await Gift.create({
+      _id: giftId,
+      sender: senderAccount.user._id,
+      recipientType: definition.recipientType,
+      recipientUser: recipientAccount?.user._id || null,
+      recipientCommunity: community?._id || null,
+      match: match?._id || null,
+      catalog: catalogItem._id,
+      gift: {
+        key: catalogItem.key,
+        name: catalogItem.name,
+        icon: catalogItem.icon,
+        category: catalogItem.category,
+        animation: catalogItem.animation,
+        priceCoins: catalogItem.priceCoins,
+      },
+      priceCoins: catalogItem.priceCoins,
+      message: definition.message || '',
+      status: 'sent',
+      idempotencyKey: `seed:gift:${definition.key}`,
+      sentAt,
+    });
+    await Gift.collection.updateOne(
+      { _id: giftId },
+      { $set: { createdAt: sentAt, updatedAt: sentAt, sentAt } }
+    );
+
+    const state = walletState.get(definition.from);
+    state.balance -= catalogItem.priceCoins;
+    state.totalSpent += catalogItem.priceCoins;
+    await Wallet.updateOne(
+      { user: senderAccount.user._id },
+      {
+        $set: {
+          balance: state.balance,
+          totalSpent: state.totalSpent,
+          lastActivityAt: sentAt,
+        },
+      }
+    );
+
+    const targetLabel = community?.name || recipientAccount.profile?.firstName || 'a member';
+    const ledger = await CoinTransaction.create({
+      user: senderAccount.user._id,
+      idempotencyKey: `seed:gift-payment:${definition.key}`,
+      type: 'gift_sent',
+      amount: -catalogItem.priceCoins,
+      balanceAfter: state.balance,
+      description: `${catalogItem.name} for ${targetLabel}`,
+      gift: giftId,
+      counterparty: recipientAccount?.user._id || null,
+      metadata: { seeded: true, recipientType: definition.recipientType },
+    });
+    await CoinTransaction.collection.updateOne(
+      { _id: ledger._id },
+      { $set: { createdAt: sentAt, updatedAt: sentAt } }
+    );
+
+    const senderName = senderAccount.profile?.firstName || 'An EKORA member';
+    const giftText = `${catalogItem.icon} ${catalogItem.name}`;
+    const readAt = definition.daysAgo >= 1 ? new Date(sentAt.getTime() + 2 * 60 * 60 * 1000) : null;
+
+    if (definition.recipientType === 'community') {
+      await Community.updateOne(
+        { _id: community._id },
+        { $inc: { giftCount: 1, giftCoins: catalogItem.priceCoins } }
+      );
+      const staff = await CommunityMember.find({
+        community: community._id,
+        status: 'active',
+        role: { $in: ['owner', 'admin', 'moderator'] },
+      })
+        .select('user')
+        .lean();
+      for (const member of staff) {
+        if (String(member.user) === String(senderAccount.user._id)) continue;
+        notifications.push({
+          recipient: member.user,
+          actor: senderAccount.user._id,
+          type: 'gift',
+          title: `${senderName} sent ${giftText} to ${community.name}`.slice(0, 120),
+          body: definition.message || 'A gift has landed on your community gift wall.',
+          link: `/communities/${community._id}?tab=gifts`,
+          readAt,
+          createdAt: sentAt,
+        });
+      }
+    } else {
+      const context =
+        definition.recipientType === 'community_admin'
+          ? ` for your work leading ${community.name}`
+          : '';
+      notifications.push({
+        recipient: recipientAccount.user._id,
+        actor: senderAccount.user._id,
+        type: 'gift',
+        title: `${senderName} sent you ${giftText}${context}`.slice(0, 120),
+        body: definition.message || 'Open your gift history to see the moment they chose for you.',
+        link: '/gifts/history?tab=received',
+        readAt,
+        createdAt: sentAt,
+      });
+    }
+  }
+
+  return notifications;
+}
+
 export async function runSeed({ force = false, silent = false } = {}) {
   const existing = await User.countDocuments({});
   if (existing > 0 && !force) {
@@ -591,6 +953,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
   if (force) {
     await Promise.all([
       Block.deleteMany({}),
+      CoinPurchase.deleteMany({}),
+      CoinTransaction.deleteMany({}),
       Community.deleteMany({}),
       CommunityInvitation.deleteMany({}),
       CommunityJoinRequest.deleteMany({}),
@@ -599,6 +963,8 @@ export async function runSeed({ force = false, silent = false } = {}) {
       CommunityStreak.deleteMany({}),
       CommunityStreakActivity.deleteMany({}),
       Conversation.deleteMany({}),
+      Gift.deleteMany({}),
+      GiftCatalog.deleteMany({}),
       Like.deleteMany({}),
       Match.deleteMany({}),
       Message.deleteMany({}),
@@ -614,6 +980,7 @@ export async function runSeed({ force = false, silent = false } = {}) {
       StreakActivity.deleteMany({}),
       Subscription.deleteMany({}),
       User.deleteMany({}),
+      Wallet.deleteMany({}),
     ]);
     if (!silent) console.log('[seed] Cleared existing data.');
   }
@@ -677,6 +1044,12 @@ export async function runSeed({ force = false, silent = false } = {}) {
   }
 
   await seedStreaks(accounts, matches);
+  const seededGiftNotifications = await seedGiftEconomy(
+    accounts,
+    seededCommunityData.communities,
+    matches,
+    admin
+  );
 
   // Demo notifications make the first session feel alive without inventing
   // fake auth success. They are backed by real seeded likes and messages.
@@ -702,12 +1075,13 @@ export async function runSeed({ force = false, silent = false } = {}) {
       actor: inviter._id,
       type: 'community',
       title: `Invitation to ${community.name}`,
-      body: invitation.message || 'You have been invited to join a private MMK community.',
+      body: invitation.message || 'You have been invited to join a private EKORA community.',
       link: '/communities?tab=invitations',
       readAt: null,
       createdAt: invitation.createdAt,
     });
   }
+  notifications.push(...seededGiftNotifications);
   if (notifications.length) await Notification.insertMany(notifications.filter((item) => item.recipient));
 
   // Paid memberships are seeded through the same data shape an admin or future
@@ -723,7 +1097,7 @@ export async function runSeed({ force = false, silent = false } = {}) {
       interval: 'month',
       provider: 'none',
       providerReference: `seed:${key}:${Date.now()}`,
-      features: plan === 'premium' ? ['Priority visibility', '10 Super Likes daily'] : ['Advanced filters', '5 Super Likes daily'],
+      features: plan === 'premium' ? ['Priority visibility', 'Unlimited messaging'] : ['Advanced filters', 'Unlimited messaging'],
       startedAt: atDaysAgo(12),
       expiresAt: new Date(Date.now() + 30 * DAY),
     });
@@ -801,10 +1175,14 @@ export async function runSeed({ force = false, silent = false } = {}) {
     communityStreakActivities: await CommunityStreakActivity.countDocuments({}),
     streaks: await Streak.countDocuments({}),
     streakActivities: await StreakActivity.countDocuments({}),
+    wallets: await Wallet.countDocuments({}),
+    coinTransactions: await CoinTransaction.countDocuments({}),
+    giftCatalog: await GiftCatalog.countDocuments({ active: true }),
+    gifts: await Gift.countDocuments({ status: 'sent' }),
   };
 
   if (!silent) {
-    console.log('\n[seed] MMK Matchmaking demo data ready.');
+    console.log('\n[seed] EKORA demo data ready.');
     console.log(`[seed] Admin: ${config.adminPhones[0]}`);
     console.log(`[seed] Demo member: ${config.demoPhone} (Kemi, Gold member)`);
     console.log('[seed] Use the in-app development OTP when signing in.\n');

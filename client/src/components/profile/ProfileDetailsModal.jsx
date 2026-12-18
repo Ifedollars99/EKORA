@@ -15,7 +15,6 @@ import {
   Shield,
   ShieldOff,
   Sparkles,
-  Star,
   UserRound,
   Users,
   X,
@@ -33,6 +32,7 @@ import {
   educationLabel,
   genderLabel,
   intentionLabel,
+  intentionLabels,
   LIFESTYLE_LABELS,
   LIFESTYLE_QUESTIONS,
   maritalLabel,
@@ -48,18 +48,15 @@ export default function ProfileDetailsModal({
   profile,
   onLike,
   onPass,
-  onSuperLike,
   onMessage,
   onReport,
   onBlock,
   showActions = true,
-  allowSuperLike = true,
   busy = '',
   disabled = false,
   hideSafety = false,
 }) {
   const [detailed, setDetailed] = useState(null);
-  const [viewerAction, setViewerAction] = useState(null);
   const [loading, setLoading] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
 
@@ -71,7 +68,6 @@ export default function ProfileDetailsModal({
     if (!open) return;
     setPhotoIndex(0);
     setDetailed(null);
-    setViewerAction(null);
   }, [open, profile?.userId]);
 
   useEffect(() => {
@@ -83,7 +79,6 @@ export default function ProfileDetailsModal({
       .then((data) => {
         if (!active) return;
         if (data?.profile) setDetailed(data.profile);
-        setViewerAction(data?.viewerAction || null);
       })
       .catch((error) => {
         if (!active) return;
@@ -112,7 +107,7 @@ export default function ProfileDetailsModal({
 
   if (!display) return null;
 
-  const name = display.firstName || 'MMK member';
+  const name = display.firstName || 'EKORA member';
   const location = [display.city, display.state].filter(Boolean).join(', ');
   const verified = display.verification?.status === 'verified';
   const compatibility = display.compatibility;
@@ -125,7 +120,7 @@ export default function ProfileDetailsModal({
   const footer = (
     <div className="space-y-2.5">
       {showActions ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
             icon={X}
@@ -145,22 +140,6 @@ export default function ProfileDetailsModal({
           >
             Like
           </Button>
-          {allowSuperLike ? (
-            <Button
-              variant="gold"
-              icon={Star}
-              onClick={() => onSuperLike?.(display)}
-              loading={busy === 'superlike'}
-              disabled={disabled}
-              className="px-3"
-            >
-              Super
-            </Button>
-          ) : (
-            <div className="flex items-center justify-center rounded-full bg-mist px-3 text-[11px] font-semibold text-ink/40">
-              {viewerAction === 'like' ? 'You liked them' : 'Say hello'}
-            </div>
-          )}
         </div>
       ) : onMessage ? (
         <Button icon={MessageCircle} onClick={() => onMessage?.(display)} className="w-full">
@@ -291,11 +270,16 @@ export default function ProfileDetailsModal({
 
         <div className="space-y-6 px-5 py-5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
-            {display.relationshipIntent ? (
-              <StaticChip tone="gold" icon={HeartHandshake}>
-                {intentionLabel(display.relationshipIntent)}
+            {(display.relationshipIntents?.length
+              ? display.relationshipIntents
+              : display.relationshipIntent
+                ? [display.relationshipIntent]
+                : []
+            ).map((intent) => (
+              <StaticChip key={intent} tone="gold" icon={HeartHandshake}>
+                {intentionLabel(intent)}
               </StaticChip>
-            ) : null}
+            ))}
             {display.boosted ? (
               <StaticChip tone="royal" icon={Sparkles}>
                 Boosted profile
@@ -364,7 +348,11 @@ export default function ProfileDetailsModal({
               <Detail
                 icon={Heart}
                 label="Looking for"
-                value={intentionLabel(display.relationshipIntent)}
+                value={intentionLabels(
+                  display.relationshipIntents?.length
+                    ? display.relationshipIntents
+                    : display.relationshipIntent
+                )}
               />
             </div>
           </section>
@@ -398,7 +386,7 @@ export default function ProfileDetailsModal({
 
           <p className="rounded-2xl bg-gold-50/70 px-4 py-3 text-[10px] leading-relaxed text-gold-800/70">
             Meet in a public place, tell someone you trust, and never send money to someone you have not met.
-            MMK will never display your phone number publicly.
+            EKORA will never display your phone number publicly.
           </p>
         </div>
       </div>

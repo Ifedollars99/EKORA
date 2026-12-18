@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ChevronUp,
   ImagePlus,
   Loader2,
@@ -44,7 +45,14 @@ function dayLabel(value) {
   return formatDate(date, 'EEEE, d MMMM');
 }
 
-export default function CommunityChat({ community, onCommunityRefresh, onMembershipLost, className }) {
+export default function CommunityChat({
+  community,
+  onCommunityRefresh,
+  onMembershipLost,
+  onBack = null,
+  embedded = false,
+  className,
+}) {
   const { user } = useAuth();
   const { socket } = useSocket();
   const { setActiveCommunityId, refreshCounts } = useAppData();
@@ -59,6 +67,7 @@ export default function CommunityChat({ community, onCommunityRefresh, onMembers
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [typingUsers, setTypingUsers] = useState([]);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -134,7 +143,7 @@ export default function CommunityChat({ community, onCommunityRefresh, onMembers
       stopTyping();
       setActiveCommunityId(null);
     };
-  }, [communityId, socket, setActiveCommunityId, refreshCounts, stopTyping]);
+  }, [communityId, socket, setActiveCommunityId, refreshCounts, stopTyping, reloadKey]);
 
   const lastMessageId = messages[messages.length - 1]?.id || null;
 
@@ -376,19 +385,37 @@ export default function CommunityChat({ community, onCommunityRefresh, onMembers
   return (
     <div
       className={cn(
-        'flex min-h-[560px] flex-col overflow-hidden rounded-[28px] border border-ink/[0.07] bg-white shadow-card lg:h-[calc(100dvh-330px)] lg:min-h-[580px]',
+        embedded
+          ? 'flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white'
+          : 'flex min-h-[560px] flex-col overflow-hidden rounded-[28px] border border-ink/[0.07] bg-white shadow-card lg:h-[calc(100dvh-330px)] lg:min-h-[580px]',
         className
       )}
     >
       <div className="flex items-center justify-between gap-3 border-b border-ink/[0.06] px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-gold-300">
-            <MessageCircle size={16} />
-          </span>
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="icon-btn -ml-1 h-9 w-9 shrink-0 lg:hidden"
+              aria-label="Back to chats"
+            >
+              <ArrowLeft size={18} />
+            </button>
+          ) : null}
+          {embedded ? (
+            <Avatar src={community.avatar?.url || community.avatar} name={community.name} size="sm" />
+          ) : (
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-gold-300">
+              <MessageCircle size={16} />
+            </span>
+          )}
           <div className="min-w-0">
-            <p className="truncate text-[12px] font-bold text-ink">Community chat</p>
+            <p className="truncate text-[12px] font-bold text-ink">
+              {embedded ? community.name : 'Community chat'}
+            </p>
             <p className="mt-0.5 truncate text-[10px] text-ink/40">
-              {typingLabel || `Private to ${community.memberCount} members`}
+              {typingLabel || `${community.memberCount || 0} members · private chat`}
             </p>
           </div>
         </div>
@@ -417,7 +444,7 @@ export default function CommunityChat({ community, onCommunityRefresh, onMembers
             title="The chat could not load"
             description={loadError}
             action={
-              <Button variant="outline" onClick={() => onCommunityRefresh?.({ silent: false })}>
+              <Button variant="outline" onClick={() => setReloadKey((key) => key + 1)}>
                 Try again
               </Button>
             }

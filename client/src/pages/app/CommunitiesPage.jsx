@@ -22,6 +22,8 @@ import Badge from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
 import CommunityCard from '../../components/communities/CommunityCard';
 import { CommunityAvatar, VisibilityBadge } from '../../components/communities/CommunityBadges';
+import SectionNav from '../../components/layout/SectionNav';
+import { matchSections } from '../../components/layout/navigation';
 import { communitiesApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { useAppData } from '../../context/AppDataContext';
@@ -31,7 +33,7 @@ import { formatRelative, pluralize } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
 const tabs = [
-  { value: 'discover', label: 'Discover', icon: Search },
+  { value: 'discover', label: 'Explore', icon: Search },
   { value: 'mine', label: 'My communities', icon: UsersRound },
   { value: 'invitations', label: 'Invitations', icon: Inbox },
 ];
@@ -86,7 +88,7 @@ function InvitationCard({ invitation, onAccept, onDecline, responding }) {
         <div className="mt-3 flex items-center gap-2 text-[10px] text-ink/40">
           <Avatar src={invitation.inviter?.photo} name={invitation.inviter?.firstName} size="xs" />
           <span>
-            Invited by <strong className="text-ink/60">{invitation.inviter?.firstName || 'an MMK member'}</strong> ·{' '}
+            Invited by <strong className="text-ink/60">{invitation.inviter?.firstName || 'an EKORA member'}</strong> ·{' '}
             {formatRelative(invitation.createdAt)}
           </span>
         </div>
@@ -201,11 +203,11 @@ export default function CommunitiesPage() {
       loadMine();
       loadDiscover();
     };
-    window.addEventListener('mmk:community-invitation', onInvitation);
-    window.addEventListener('mmk:community-membership', onMembership);
+    window.addEventListener('ekora:community-invitation', onInvitation);
+    window.addEventListener('ekora:community-membership', onMembership);
     return () => {
-      window.removeEventListener('mmk:community-invitation', onInvitation);
-      window.removeEventListener('mmk:community-membership', onMembership);
+      window.removeEventListener('ekora:community-invitation', onInvitation);
+      window.removeEventListener('ekora:community-membership', onMembership);
     };
   }, [loadInvitations, loadMine, loadDiscover]);
 
@@ -332,6 +334,8 @@ export default function CommunitiesPage() {
 
   return (
     <div className="space-y-5">
+      <SectionNav items={matchSections} label="Matches sections" />
+
       <section className="relative overflow-hidden rounded-[32px] bg-ink px-5 py-7 text-white shadow-[0_30px_80px_-45px_rgba(11,27,51,0.8)] sm:px-9 sm:py-10">
         <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full border border-gold-400/20" />
         <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-gold-500/10 blur-2xl" />
