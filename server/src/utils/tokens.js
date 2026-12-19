@@ -11,9 +11,9 @@ export function signAccessToken(user) {
   );
 }
 
-export function signRegistrationToken(phone) {
+export function signRegistrationToken(email) {
   return jwt.sign(
-    { phone, type: 'registration' },
+    { email, type: 'registration' },
     config.jwtSecret,
     { expiresIn: config.registrationTokenExpiresIn }
   );

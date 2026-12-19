@@ -109,7 +109,7 @@ export default function Sidebar() {
                 <span className="block truncate text-xs font-bold text-ink">
                   {profile?.firstName} {profile?.lastName ? `${profile.lastName.charAt(0)}.` : ''}
                 </span>
-                <span className="block truncate text-[10px] text-ink/40">{profile?.city || user?.phone}</span>
+                <span className="block truncate text-[10px] text-ink/40">{profile?.city || user?.email}</span>
               </span>
             </span>
           </Link>

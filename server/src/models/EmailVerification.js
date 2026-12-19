@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 
-const otpSchema = new mongoose.Schema(
+const emailVerificationSchema = new mongoose.Schema(
   {
-    phone: { type: String, required: true, index: true },
+    email: { type: String, required: true, lowercase: true, trim: true, index: true },
     purpose: { type: String, enum: ['register', 'login'], required: true },
     codeHash: { type: String, required: true, select: false },
     attempts: { type: Number, default: 0, min: 0 },
@@ -16,7 +16,8 @@ const otpSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-otpSchema.index({ phone: 1, purpose: 1 }, { unique: true });
-otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+emailVerificationSchema.index({ email: 1, purpose: 1 }, { unique: true });
+emailVerificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-export default mongoose.models.OtpVerification || mongoose.model('OtpVerification', otpSchema);
+export default mongoose.models.EmailVerification ||
+  mongoose.model('EmailVerification', emailVerificationSchema);

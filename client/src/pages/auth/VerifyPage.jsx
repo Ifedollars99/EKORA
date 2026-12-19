@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, KeyRound, MessageSquareText, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound, Mail, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AuthLayout from '../../components/auth/AuthLayout';
 import Button from '../../components/ui/Button';
 import { PENDING_AUTH_KEY, REGISTRATION_TOKEN_KEY } from '../../api/client';
 import { authApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
-import { formatPhoneDisplay } from '../../utils/format';
+import { formatEmail } from '../../utils/format';
 import { apiErrorMessage, apiErrorCode, apiErrorDetails } from '../../utils/errors';
 import { cn } from '../../utils/cn';
 
@@ -89,7 +89,7 @@ export default function VerifyPage() {
     event?.preventDefault();
     const code = digits.join('');
     if (code.length !== 6) {
-      setError('Enter all six digits from your message.');
+      setError('Enter all six digits from your email.');
       return;
     }
     if (!pending) return;
@@ -97,16 +97,16 @@ export default function VerifyPage() {
     setError('');
     try {
       const response = await authApi.verifyOtp({
-        phone: pending.phone,
+        email: pending.email,
         purpose: pending.purpose,
         code,
       });
       const data = response.data;
       if (data.next === 'onboarding') {
         sessionStorage.setItem(REGISTRATION_TOKEN_KEY, data.registrationToken);
-        sessionStorage.setItem('ekora_registration_phone', data.phone);
+        sessionStorage.setItem('ekora_registration_email', data.email);
         sessionStorage.removeItem(PENDING_AUTH_KEY);
-        toast.success('Phone verified. Let’s build your profile.');
+        toast.success('Email verified. Let’s build your profile.');
         navigate('/onboarding', { replace: true });
         return;
       }
@@ -133,7 +133,7 @@ export default function VerifyPage() {
     if (!pending || secondsLeft > 0) return;
     setResending(true);
     try {
-      const response = await authApi.requestOtp({ phone: pending.phone, purpose: pending.purpose });
+      const response = await authApi.requestOtp({ email: pending.email, purpose: pending.purpose });
       const next = {
         ...pending,
         devOtp: response.data.devOtp || '',
@@ -157,9 +157,9 @@ export default function VerifyPage() {
     }
   };
 
-  const changeNumber = () => {
+  const changeEmail = () => {
     sessionStorage.removeItem(PENDING_AUTH_KEY);
-    navigate('/auth', { state: { mode: pending?.purpose, phone: pending?.phone } });
+    navigate('/auth', { state: { mode: pending?.purpose, email: pending?.email } });
   };
 
   if (!pending) return null;
@@ -169,10 +169,10 @@ export default function VerifyPage() {
       <div className="animate-fade-up">
         <button
           type="button"
-          onClick={changeNumber}
+          onClick={changeEmail}
           className="mb-6 inline-flex items-center gap-1.5 text-[11px] font-bold text-ink/40 transition hover:text-ink"
         >
-          <ArrowLeft size={14} /> Use a different number
+          <ArrowLeft size={14} /> Use a different email
         </button>
 
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-royal-50 text-royal-600">
@@ -183,7 +183,7 @@ export default function VerifyPage() {
           Enter your six-digit code.
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-ink/50">
-          We sent a code to <span className="font-bold text-ink">{formatPhoneDisplay(pending.phone)}</span>. It expires
+          We sent a code to <span className="font-bold text-ink">{formatEmail(pending.email)}</span>. It expires
           in 10 minutes.
         </p>
 
@@ -194,7 +194,7 @@ export default function VerifyPage() {
                 <Sparkles size={15} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-800">Development mock SMS</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-800">Development mock email</p>
                 {devOtp ? (
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <span className="font-mono text-2xl font-bold tracking-[0.28em] text-ink">{devOtp}</span>
@@ -212,7 +212,7 @@ export default function VerifyPage() {
                   </p>
                 )}
                 <p className="mt-1.5 text-[10px] leading-relaxed text-gold-800/55">
-                  No live SMS is sent while mock SMS is enabled.
+                  No live email is sent while mock email delivery is enabled.
                 </p>
               </div>
             </div>
@@ -259,7 +259,7 @@ export default function VerifyPage() {
         </form>
 
         <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-ink/40">
-          <MessageSquareText size={14} />
+          <Mail size={14} />
           {secondsLeft > 0 ? (
             <span>
               Didn’t get it? Resend in{' '}
@@ -282,7 +282,7 @@ export default function VerifyPage() {
         <div className="mt-8 flex items-start gap-2.5 rounded-2xl bg-mist px-4 py-3.5">
           <ShieldCheck size={16} className="mt-0.5 shrink-0 text-royal-600" />
           <p className="text-[11px] leading-relaxed text-ink/50">
-            EKORA will never ask for this code by call or message. Only enter it on this screen.
+            EKORA will never ask for this code outside this screen. Never share it with anyone.
           </p>
         </div>
       </div>

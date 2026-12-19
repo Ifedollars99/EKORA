@@ -81,7 +81,7 @@ export default function AdminLayout() {
             <Avatar name="Admin" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-white">EKORA Administrator</p>
-              <p className="truncate text-[10px] text-white/35">{user?.phone}</p>
+              <p className="truncate text-[10px] text-white/35">{user?.email}</p>
             </div>
             <button
               type="button"

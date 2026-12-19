@@ -285,7 +285,7 @@ export default function DiscoverPage() {
         <div className="flex items-start gap-2">
           <ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-600" />
           <p className="text-[11px] leading-relaxed text-ink/50">
-            Phone numbers stay private. Compatibility is a guide based on your preferences — never a guarantee
+            Email addresses stay private. Compatibility is a guide based on your preferences — never a guarantee
             about a relationship.
           </p>
         </div>

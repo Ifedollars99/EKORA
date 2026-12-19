@@ -19,7 +19,7 @@ const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$
 
 const adminUserSummary = (user) => ({
   id: String(user._id),
-  phone: user.phone,
+  email: user.email,
   role: user.role,
   status: user.status,
   statusReason: user.statusReason,
@@ -47,7 +47,7 @@ async function findUsersForSearch(search) {
     .limit(400)
     .lean();
   return {
-    $or: [{ phone: pattern }, { _id: { $in: profiles.map((profile) => profile.user) } }],
+    $or: [{ email: pattern }, { _id: { $in: profiles.map((profile) => profile.user) } }],
   };
 }
 
@@ -372,8 +372,8 @@ export const listReports = asyncHandler(async (req, res) => {
       .sort({ status: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate({ path: 'reporter', select: 'phone profile', populate: { path: 'profile', select: 'firstName lastName' } })
-      .populate({ path: 'targetUser', select: 'phone status profile', populate: { path: 'profile', select: 'firstName lastName photos' } })
+      .populate({ path: 'reporter', select: 'email profile', populate: { path: 'profile', select: 'firstName lastName' } })
+      .populate({ path: 'targetUser', select: 'email status profile', populate: { path: 'profile', select: 'firstName lastName photos' } })
       .populate('targetMessage')
       .populate('reviewedBy', 'profile'),
   ]);
@@ -394,7 +394,7 @@ export const listReports = asyncHandler(async (req, res) => {
         reporter: report.reporter
           ? {
               id: String(report.reporter._id),
-              phone: report.reporter.phone,
+              email: report.reporter.email,
               firstName: report.reporter.profile?.firstName || 'Member',
               lastName: report.reporter.profile?.lastName || '',
             }
@@ -402,7 +402,7 @@ export const listReports = asyncHandler(async (req, res) => {
         target: report.targetUser
           ? {
               id: String(report.targetUser._id),
-              phone: report.targetUser.phone,
+              email: report.targetUser.email,
               status: report.targetUser.status,
               firstName: report.targetUser.profile?.firstName || 'Member',
               lastName: report.targetUser.profile?.lastName || '',
@@ -497,7 +497,7 @@ export const listPhotos = asyncHandler(async (req, res) => {
             $project: {
               _id: 0,
               userId: '$user',
-              phone: '$userDoc.phone',
+              email: '$userDoc.email',
               userStatus: '$userDoc.status',
               firstName: '$firstName',
               lastName: '$lastName',

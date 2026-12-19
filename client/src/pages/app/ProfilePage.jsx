@@ -423,7 +423,7 @@ export default function ProfilePage() {
               />
               <StatusLine label="Detailed bio" done={(profile.bio || '').length >= 80} />
               <StatusLine label="Interests added" done={(profile.interests || []).length >= 3} />
-              <StatusLine label="Phone verified" done />
+              <StatusLine label="Email verified" done />
             </div>
             <Button variant="outline" size="sm" className="mt-4 w-full" icon={Pencil} onClick={() => navigate('/profile/edit')}>
               Improve profile
@@ -577,7 +577,7 @@ export default function ProfilePage() {
               <div className="flex items-start gap-2.5">
                 <Shield size={15} className="mt-0.5 shrink-0 text-emerald-600" />
                 <p className="text-[11px] leading-relaxed text-ink/50">
-                  Your phone number is never shown publicly. Only your first name and last initial are visible.
+                  Your email address is never shown publicly. Only your first name and last initial are visible.
                 </p>
               </div>
               <div className="flex items-start gap-2.5">

@@ -25,7 +25,7 @@ import { adminApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { ADMIN_PAGE_SIZE } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
-import { formatDate, formatPhoneDisplay } from '../../utils/format';
+import { formatDate, formatEmail } from '../../utils/format';
 import { accountStatusMeta } from './adminUtils';
 import { cn } from '../../utils/cn';
 
@@ -279,7 +279,7 @@ export default function AdminPhotosPage() {
                     </a>
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/40 to-transparent p-3 pt-12">
                       <p className="text-[13px] font-bold text-white">{name}</p>
-                      <p className="text-[9px] text-white/55">{formatPhoneDisplay(item.phone)}</p>
+                      <p className="text-[9px] text-white/55">{formatEmail(item.email)}</p>
                       <p className="mt-0.5 text-[8px] font-medium text-white/35">
                         Uploaded {formatDate(photo.uploadedAt)}
                       </p>
@@ -304,7 +304,7 @@ export default function AdminPhotosPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          navigate(`/admin/users?search=${encodeURIComponent(item.phone || item.userId)}`)
+                          navigate(`/admin/users?search=${encodeURIComponent(item.email || item.userId)}`)
                         }
                         className="inline-flex items-center gap-1 text-[9px] font-bold text-royal-600 transition hover:text-royal-700"
                       >
@@ -420,7 +420,7 @@ export default function AdminPhotosPage() {
               <p className="truncate text-[11px] font-bold text-ink">
                 {`${rejectTarget.firstName || ''} ${rejectTarget.lastName || ''}`.trim() || 'Member'}
               </p>
-              <p className="text-[9px] text-ink/40">{formatPhoneDisplay(rejectTarget.phone)}</p>
+              <p className="text-[9px] text-ink/40">{formatEmail(rejectTarget.email)}</p>
               <p className="mt-0.5 text-[9px] text-ink/30">This action cannot be undone.</p>
             </div>
           </div>

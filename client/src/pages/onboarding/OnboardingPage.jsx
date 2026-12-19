@@ -48,7 +48,7 @@ import {
 } from '../../constants';
 import {
   calculateAge,
-  formatPhoneDisplay,
+  formatEmail,
   maxAdultBirthDate,
   minBirthDate,
 } from '../../utils/format';
@@ -175,7 +175,7 @@ export default function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [fatalError, setFatalError] = useState('');
   const [registrationToken] = useState(() => sessionStorage.getItem(REGISTRATION_TOKEN_KEY));
-  const [phone] = useState(() => sessionStorage.getItem('ekora_registration_phone') || '');
+  const [email] = useState(() => sessionStorage.getItem('ekora_registration_email') || '');
   const cardRef = useRef(null);
   const fileInputRef = useRef(null);
   const photosRef = useRef([]);
@@ -401,7 +401,7 @@ export default function OnboardingPage() {
       const { accessToken, user } = response.data;
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(REGISTRATION_TOKEN_KEY);
-      sessionStorage.removeItem('ekora_registration_phone');
+      sessionStorage.removeItem('ekora_registration_email');
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
       login(accessToken, user);
       toast.success(response.message || 'Your EKORA profile is ready.');
@@ -419,7 +419,7 @@ export default function OnboardingPage() {
         setStep(3);
         setPhotoError(apiErrorMessage(error));
       } else if (code === 'REGISTRATION_TOKEN_REQUIRED' || code === 'TOKEN_INVALID' || code === 'TOKEN_EXPIRED' || code === 'UNAUTHENTICATED') {
-        setFatalError('Your phone verification has expired. Verify your number again to finish creating your profile.');
+        setFatalError('Your email verification has expired. Verify your email again to finish creating your profile.');
       } else if (mapped.firstName || mapped.lastName || mapped.dob || mapped.gender) {
         setStep(0);
       } else if (mapped.state || mapped.city || mapped.occupation || mapped.education) {
@@ -447,7 +447,7 @@ export default function OnboardingPage() {
           <Logo />
           <div className="hidden items-center gap-2 rounded-full border border-ink/[0.07] bg-white px-3 py-1.5 text-[10px] font-bold text-ink/45 sm:flex">
             <ShieldCheck size={13} className="text-emerald-600" />
-            {phone ? `${formatPhoneDisplay(phone)} verified` : 'Phone verified'}
+            {email ? `${formatEmail(email)} verified` : 'Email verified'}
           </div>
         </div>
 
@@ -501,7 +501,7 @@ export default function OnboardingPage() {
                   <Info size={13} /> Good to know
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-ink/45">
-                  Your phone number stays private. Only your first name and last initial are shown to other members.
+                  Your email address stays private. Only your first name and last initial are shown to other members.
                 </p>
                 <p className="mt-2 text-[11px] leading-relaxed text-ink/45">
                   Your draft is saved on this device, so you can refresh without losing your answers.

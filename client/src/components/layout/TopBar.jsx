@@ -102,7 +102,7 @@ export default function TopBar({ isHidden = false }) {
               <p className="text-xs font-bold text-ink">
                 {profile?.firstName} {profile?.lastName}
               </p>
-              <p className="mt-0.5 truncate text-[10px] text-ink/40">{user?.phone}</p>
+              <p className="mt-0.5 truncate text-[10px] text-ink/40">{user?.email}</p>
             </div>
             <div className="my-1 h-px bg-ink/[0.06]" />
             <DropdownItem icon={UserRound} onClick={() => navigate('/profile')}>

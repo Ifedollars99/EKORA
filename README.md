@@ -1,6 +1,6 @@
 # EKORA
 
-A complete dating and matchmaking platform for people who are serious about building a relationship. EKORA opens straight into a secure phone-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, real conversations, and private interest-based communities.
+A complete dating and matchmaking platform for people who are serious about building a relationship. EKORA opens straight into a secure email-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, real conversations, and private interest-based communities.
 
 The application is a two-part JavaScript project:
 
@@ -13,8 +13,8 @@ The application is a two-part JavaScript project:
 
 ### Member experience
 
-- **Phone-only authentication with international country codes.** `0801...`, `234801...`, and `+234801...` still normalize to `+234...`, while numbers from every supported country normalise to E.164. The sign-in screen includes a searchable country-code picker with all calling codes.
-- **Six-digit OTP verification** with hashing, expiry, resend cooldown, rate limits, attempt limits, duplicate prevention, and a development-only mock that refuses to run in production. SMS delivery is abstracted behind Termii and Africa's Talking providers.
+- **Email-first authentication with free verification.** Members sign in with an email address and a six-digit code delivered to their inbox. Email addresses are trimmed, normalized to lowercase, and never shown publicly. No passwords are stored.
+- **Six-digit OTP verification** with hashing, expiry, resend cooldown, rate limits, attempt limits, duplicate prevention, and a development-only mock that refuses to run in production. Production delivery uses free SMTP (for example a Gmail app password or Brevo's free tier) through Nodemailer.
 - **Multi-step onboarding** covering identity, location, faith, education, work, relationship intentions (select as many as apply), interests, lifestyle, photos, and partner preferences, with progress tracking, back navigation, and draft persistence.
 - **Discovery** with age, state, city, gender, religion, education, intention, and interest filters. An intention filter matches profiles that selected that goal among several. Profiles are ranked with an explainable compatibility score, and liked or passed profiles do not repeat.
 - **Like and Pass** actions, mutual matching, match celebrations, and a likes inbox with received and sent tabs.
@@ -23,7 +23,7 @@ The application is a two-part JavaScript project:
 - **Detailed profiles** with multiple moderated photos, verification badges, every selected relationship goal, editing, visibility controls, and partner preferences.
 - **Notifications** for likes, matches, messages, stories, gifts, reports, and account updates.
 - **Private Stories** for matches, selected friends, communities, or specific people. Photos and short videos disappear after 24 hours, with views, reactions, private replies and owner insights.
-- **Safety tools** including reporting, blocking, unmatching, account deletion, community guidelines, photo moderation, and administrator suspension or banning. Phone numbers are never exposed on public profiles.
+- **Safety tools** including reporting, blocking, unmatching, account deletion, community guidelines, photo moderation, and administrator suspension or banning. Email addresses are never exposed on public profiles.
 - **Premium architecture** with Free, Gold, and Premium plans. Free accounts can send up to 5 direct messages per day, while Gold and Premium include unlimited messaging. Gold and Premium are presented as launch-list interest only; no fake payment is ever recorded and safety features are never paywalled.
 
 ### Communities
@@ -117,7 +117,7 @@ Coins are EKORA's in-app gesture currency. Members can buy coin packs, keep a wa
 - npm 10 or newer
 - No local MongoDB installation is needed for development. When `MONGODB_URI` is blank, the server starts a persistent embedded MongoDB under `server/data/db`.
 
-For production you need a real MongoDB deployment, an SMS provider account, and persistent object or volume storage for uploads.
+For production you need a real MongoDB deployment, a free SMTP mailbox or relay (for example Gmail with an app password or Brevo's free tier), and persistent object or volume storage for uploads.
 
 ---
 
@@ -145,14 +145,14 @@ The first embedded MongoDB launch can take up to two minutes while the binary is
 
 ### Demo accounts
 
-| Role | Phone | Notes |
+| Role | Email | Notes |
 | --- | --- | --- |
-| Member | `+2348020000002` | Kemi, Gold member with matches, messages and community activity |
-| Administrator | `+2348020000001` | Trust and safety console at `/admin` |
+| Member | `demo@ekora.app` | Kemi, Gold member with matches, messages and community activity |
+| Administrator | `admin@ekora.app` | Trust and safety console at `/admin` |
 
 Kemi owns **The Lagos Supper Club**, belongs to **Tech Naija Builders** and **Afrobeats & Art Collective**, and has pending invitations to **The Wellness Room** and **Books & Quiet Things**. The Supper Club also has two seeded join requests so the management screens can be exercised immediately. Kemi's demo wallet starts at 6,000 bonus coins and holds 4,740 after her three seeded gifts; the Supper Club wall already shows three community gifts worth 800 coins. The administrator account is separate from member accounts and does not appear in community membership.
 
-In development the OTP is returned by the API and shown by the sign-in screen. No SMS is sent. Any other valid international number can also be used to create a fresh member account.
+In development the OTP is returned by the API and shown by the sign-in screen. No email is sent. Any other valid email address can also be used to create a fresh member account. Seeded demo accounts use `@seed.ekora.app` addresses.
 
 To rebuild the demo data at any time:
 
@@ -195,19 +195,19 @@ All server settings live in `server/.env`. Start from `server/.env.example`.
 | `OTP_EXPIRY_MINUTES` | `10` | OTP lifetime |
 | `OTP_RESEND_SECONDS` | `60` | Resend cooldown |
 | `OTP_MAX_ATTEMPTS` | `5` | Wrong-code attempts before the OTP is invalidated |
-| `OTP_MAX_PER_HOUR` | `5` | OTP requests per phone per hour |
-| `SMS_PROVIDER` | `mock` in development | `termii`, `africastalking`, or `mock` |
-| `DEV_MOCK_OTP` | `true` in development | Return the OTP in the API response. Rejected in production |
-| `TERMII_API_KEY` | blank | Termii API key |
-| `TERMII_SENDER_ID` | `Ekora` | Termii sender ID |
-| `TERMII_BASE_URL` | `https://api.ng.termii.com` | Termii base URL |
-| `AT_API_KEY` | blank | Africa's Talking API key |
-| `AT_USERNAME` | blank | Africa's Talking username |
-| `AT_SENDER_ID` | blank | Africa's Talking sender ID |
+| `OTP_MAX_PER_HOUR` | `5` | OTP requests per email per hour |
+| `EMAIL_PROVIDER` | `mock` in development | `mock` or `smtp`. Required to be `smtp` in production |
+| `DEV_MOCK_OTP` | `true` in development | Return the OTP in the API response and show it in the app. Rejected in production |
+| `SMTP_HOST` | blank | SMTP server host, e.g. `smtp.gmail.com` or `smtp-relay.brevo.com` |
+| `SMTP_PORT` | `587` | SMTP port. Use `465` with `SMTP_SECURE=true` for Gmail |
+| `SMTP_SECURE` | `true` when port is `465` | Use implicit TLS for SMTP |
+| `SMTP_USER` | blank | SMTP username or mailbox address |
+| `SMTP_PASS` | blank | SMTP password or app password |
+| `EMAIL_FROM` | `SMTP_USER` | Sender name and address, e.g. `EKORA <you@gmail.com>` |
 | `SEED_ON_START` | `true` in the example | Seed demo data when the database is empty |
 | `AUTO_APPROVE_UPLOADS` | `true` in development | Skip manual photo review locally. Production defaults to review |
-| `ADMIN_PHONES` | `+2348020000001` | Comma-separated administrator numbers |
-| `DEMO_PHONE` | `+2348020000002` | Demo member number used by the seed |
+| `ADMIN_EMAILS` | `admin@ekora.app` | Comma-separated administrator email addresses |
+| `DEMO_EMAIL` | `demo@ekora.app` | Demo member email used by the seed |
 | `UPLOAD_DIR` | `uploads` | Upload directory, relative to `server/` |
 | `ALLOW_PROD_SEED` | `false` | Required for a deliberate production reset |
 | `COIN_CURRENCY_NAME` | `EKORA Coins` | Display name of the in-app currency |
@@ -243,7 +243,7 @@ ekora/
 |   |   |-- context/       Auth, Socket, and shared app-data state
 |   |   |-- hooks/
 |   |   |-- pages/
-|   |   |   |-- auth/      Phone entry and OTP verification
+|   |   |   |-- auth/      Email entry and OTP verification
 |   |   |   |-- onboarding/
 |   |   |   |-- app/       Discover, Stories, Matches, Likes, Messages, Communities, Gift Shop, Wallet, Profile...
 |   |   |   |-- admin/     Dashboard, Users, Reports, Photos, Gift catalogue
@@ -256,16 +256,16 @@ ekora/
 |   |   |-- controllers/   Auth, profiles, discovery, likes, matches, chat, communities, stories, admin
 |   |   |-- middleware/    Auth, roles, validation, rate limits, errors
 |   |   |-- models/        User, Profile, Like, Match, Message, Conversation,
-|   |   |                  Notification, Report, Subscription, OTP, Block,
+|   |   |                  Notification, Report, Subscription, EmailVerification, Block,
 |   |   |                  Community, CommunityMember, CommunityJoinRequest,
 |   |   |                  CommunityInvitation, CommunityMessage,
 |   |   |                  Story, StoryView, StoryReaction, StoryReply,
 |   |   |                  Wallet, CoinPurchase, CoinTransaction, GiftCatalog, Gift
 |   |   |-- routes/        REST route groups under /api
-|   |   |-- services/      SMS, OTP, images, compatibility, notifications, memberships, communities, stories, wallet, gifts, Paystack
+|   |   |-- services/      Email, OTP, images, compatibility, notifications, memberships, communities, stories, wallet, gifts, Paystack
 |   |   |-- sockets/       Socket.IO authentication, presence, messaging and community chat events
 |   |   |-- seed/          Nigerian demo profiles, relationships, communities and generated assets
-|   |   |-- utils/         Tokens, serializers, phone normalization, errors
+|   |   |-- utils/         Tokens, serializers, email normalization, errors
 |   |   `-- validators/
 |   |-- uploads/           Public photo storage plus private community-message and story media
 |   `-- data/              Embedded development MongoDB (gitignored)
@@ -279,8 +279,8 @@ ekora/
 
 ### Authentication and onboarding
 
-1. The member chooses a country and enters a mobile number. The server validates it against that country's numbering plan and stores it in E.164 format. Nigerian local formats remain accepted for existing clients.
-2. A hashed six-digit OTP is stored with an expiry, resend window, and attempt counter. In development the code is returned so the UI can show it. In production it is delivered through the configured SMS provider or the request fails honestly.
+1. The member enters an email address. The server trims and lowercases it and validates the format.
+2. A hashed six-digit OTP is stored with an expiry, resend window, and attempt counter. In development the code is returned so the UI can show it. In production it is delivered through the configured SMTP transport or the request fails honestly.
 3. Verifying a login OTP returns a full access token. Verifying a registration OTP returns a short-lived registration token.
 4. The registration token is exchanged for a member account after the onboarding form and photo upload complete. Sessions are JWT bearer tokens, and every request re-checks the account status and token version.
 
@@ -367,13 +367,13 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 | Subscriptions | `GET /subscriptions/plans`, `GET /subscriptions/me`, `POST /subscriptions/interest` |
 | Admin | `GET /admin/stats`, `GET /admin/users`, `GET /admin/users/:id`, `GET /admin/reports`, `PATCH /admin/reports/:id`, `GET /admin/photos`, `PATCH /admin/photos/:userId/:photoId`, `PATCH /admin/users/:id/status`, `PATCH /admin/users/:id/verification`, `PATCH /admin/users/:id/plan`, `GET/POST /admin/gifts`, `PATCH /admin/gifts/:giftId` |
 
-`GET /api/health` reports service status, database state, SMS mode, and the payment configuration (`disabled`, `sandbox` or `live-or-test-keys`) without exposing keys.
+`GET /api/health` reports service status, database state, email delivery mode, and the payment configuration (`disabled`, `sandbox` or `live-or-test-keys`) without exposing keys.
 
 ---
 
 ## Data model
 
-- **User** - phone, role, status, verification times, onboarding state, membership plan and monthly boosts, token version, activity timestamps.
+- **User** - email, role, status, verification times, onboarding state, membership plan and monthly boosts, token version, activity timestamps.
 - **Profile** - identity, location, faith, education, work, one or more relationship intentions, interests, lifestyle, photos with moderation state, preferences, visibility, verification.
 - **Like** - one directional like or pass, with a viewed flag.
 - **Match** - a unique pair key, participants, active/unmatched state, seen markers, conversation reference.
@@ -389,7 +389,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 - **CoinTransaction** - member, unique idempotency key, type (`purchase`, `gift_sent`, `bonus`, refunds), signed amount, balance after, description, optional purchase/gift/counterparty references and metadata.
 - **GiftCatalog** - unique key, name, description, category (`basic`/`premium`), price in coins, emoji icon, animation, active flag, display order, and creator/updater references.
 - **Gift** - sender, recipient type and resolved user/community/match, catalogue reference, price/name/icon/category/animation snapshot, message, sent/pending status, unique idempotency key and sent time.
-- **OtpVerification** - hashed code, purpose, expiry, attempts, resend time, request metadata.
+- **EmailVerification** - email, hashed code, purpose, expiry, attempts, resend time, request metadata.
 - **Block** - blocker and blocked pair.
 - **Community** - name, slug, description, category, visibility, avatar/cover, tags, rules, location, owner, member/message/gift counters, total gift coins, last message summary, activity, featured/status flags, and member-invite/chat settings.
 - **CommunityMember** - community, user, role (`owner`, `admin`, `moderator`, `member`), active/banned status, join date, inviter, last-read time, and temporary mute state.
@@ -409,9 +409,9 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 
 - Passwords do not exist. Authentication is OTP-only so there is no password database to leak.
 - OTP codes are stored hashed with a server-side pepper, expire, are single-use, and are invalidated after too many wrong attempts.
-- JWT secrets, OTP pepper length, Mongo connectivity, and a real SMS provider are validated at production boot. `DEV_MOCK_OTP` and the mock provider are rejected in production.
+- JWT secrets, OTP pepper length, Mongo connectivity, and a real SMTP configuration are validated at production boot. `DEV_MOCK_OTP` and the mock transport are rejected in production.
 - All member, admin, and socket routes re-check authentication and account status. Admin routes additionally require the `admin` role.
-- Phone numbers are never included in public profile serialization. Only the signed-in member sees their own phone.
+- Email addresses are never included in public profile serialization. Only the signed-in member sees their own email.
 - Helmet, an explicit CORS allow-list, Mongo operator sanitization, body limits, API-wide rate limits, and stricter auth limits are enabled.
 - Uploads are type-checked, size-limited, and re-encoded through Sharp. Production can require manual approval before a photo appears.
 - Reports, blocks, suspensions, bans, deletion, and logout-all are implemented server-side, not just hidden in the UI.
@@ -444,14 +444,14 @@ The development setup stores images on the local disk under `server/uploads` and
 ## Production checklist
 
 1. Set `NODE_ENV=production`, a real `MONGODB_URI`, strong `JWT_SECRET` and `OTP_PEPPER` values, and the exact public `CLIENT_URL`.
-2. Choose `SMS_PROVIDER=termii` or `africastalking` and provide working credentials and an approved sender ID. Test delivery to real Nigerian and international numbers before launch.
+2. Set `EMAIL_PROVIDER=smtp` and provide working free SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`). For Gmail use an app password with `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`; Brevo's free tier works with `SMTP_HOST=smtp-relay.brevo.com` and `SMTP_PORT=587`. Test delivery to real inboxes (and spam folders) before launch.
 3. Set `AUTO_APPROVE_UPLOADS=false`, `SEED_ON_START=false`, and `ALLOW_PROD_SEED=false`.
 4. Run `npm run build` and serve the generated `client/dist` through the API or a static host.
 5. Terminate TLS at a reverse proxy or platform load balancer and forward `X-Forwarded-*` headers. The API already trusts one proxy hop in production.
 6. Put MongoDB, uploads, and logs on managed or backed-up infrastructure. Keep community chat media in private storage and preserve the membership check when moving from local disk to object storage. Run more than one API instance only after adding a shared Socket.IO adapter (for example Redis) and shared upload storage.
 7. To sell coins, add Paystack test keys first, keep `PAYSTACK_ENABLED=true`, set an HTTPS `PAYSTACK_CALLBACK_URL`, and register `https://your-api.example.com/api/payments/paystack/webhook` in the Paystack dashboard. `PAYSTACK_SANDBOX` must remain `false` in production. Exercise checkout, callback verification and the webhook in Paystack test mode before switching to live keys.
 8. Review `COIN_CURRENCY_NAME`, `COIN_CURRENCY_SYMBOL`, `COIN_SHORT_NAME`, the coin pack prices in `server/src/utils/constants.js`, and the gift catalogue prices in `/admin/gifts` before launch. Seeded prices are defaults, not a pricing decision.
-9. Configure uptime checks against `/api/health` and alert on database, SMS or payment configuration failures.
+9. Configure uptime checks against `/api/health` and alert on database, email or payment configuration failures.
 
 ---
 
@@ -460,12 +460,12 @@ The development setup stores images on the local disk under `server/uploads` and
 - **Payments are opt-in.** Coin purchases stay disabled with `503 PAYMENTS_NOT_CONFIGURED` until Paystack keys are supplied. Gold and Premium subscriptions still collect launch-list interest only, so the product never fakes a successful payment.
 - **Gifts are in-app gestures only.** Coins and gifts have no cash value, cannot be withdrawn or transferred between wallets, and have no physical fulfilment. Recipients receive the gift, notification and celebration, not extra coins.
 - **Friends are community co-members.** There is no separate friend-request graph; the `friend` recipient type means an active member who shares at least one active community with the sender.
-- **SMS is mocked in development.** Real delivery requires provider credentials and production mode.
+- **Email is mocked in development.** Real delivery requires SMTP credentials and production mode; development never sends live email or incurs cost.
 - **There is no public social feed.** Communities expose discovery metadata only; chats, members, invitations, requests and media stay inside the community. Stories are always audience-scoped and never appear in a global feed. This is intentional.
 - **Story video is not transcoded.** Uploads must already be in a browser-playable MP4, WebM, MOV or M4V container, and duration is checked on the client with an optional server-side `durationMs` value. A production deployment handling arbitrary devices should add a transcoding worker.
 - **Photos and story media use local disk storage.** A multi-instance production deployment should move to object storage.
 - **Socket.IO uses the default in-memory adapter.** Horizontal scaling needs a shared adapter.
-- **There is no email or social login.** The product is deliberately phone-first; Nigerian numbers remain the default, with international numbers supported.
+- **There are no passwords or social logins.** The product is deliberately email-first: members sign in with an email-delivered one-time code.
 
 ---
 
@@ -476,7 +476,7 @@ npm run build
 curl http://localhost:5000/api/health
 ```
 
-The health response should report `status: ok`, a connected database, a clearly labeled SMS mode, and an honest payments mode: `disabled` when no Paystack key is present, `sandbox` only when explicitly enabled outside production, or `live-or-test-keys` when a key is configured. Keys are never returned.
+The health response should report `status: ok`, a connected database, a clearly labeled email delivery mode, and an honest payments mode: `disabled` when no Paystack key is present, `sandbox` only when explicitly enabled outside production, or `live-or-test-keys` when a key is configured. Keys are never returned.
 
 For a quick relationship-intentions check, sign in as Kemi and open `/profile`: **Looking for** should show both **Long-term relationship** and **Marriage** as gold chips and in the details. Open `/profile/edit`, add **Meaningful friendship**, save, and confirm the profile and public profile modal show all three. Onboarding must block submission until at least one option is selected, and `PATCH /api/profile/me` with an empty `relationshipIntents` array must return `422 VALIDATION_ERROR`.
 

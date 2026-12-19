@@ -387,7 +387,7 @@ export default function MembershipPage() {
             {[
               'Blocking and reporting',
               'Account verification',
-              'Private phone numbers',
+              'Email address privacy',
               'Moderation and support',
               'Control over visibility',
               'Clear community guidelines',

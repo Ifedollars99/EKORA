@@ -30,7 +30,7 @@ import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import walletRoutes from './routes/walletRoutes.js';
 import giftRoutes from './routes/giftRoutes.js';
 import { paymentStatusPayload } from './services/paystackService.js';
-import { smsStatus } from './services/smsService.js';
+import { emailStatus } from './services/emailService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, '../../client/dist');
@@ -119,7 +119,7 @@ app.get('/api/health', (_req, res) => {
       service: 'EKORA API',
       environment: config.env,
       db: dbState,
-      sms: smsStatus(),
+      email: emailStatus(),
       payments: paymentStatusPayload(),
       time: new Date().toISOString(),
     },

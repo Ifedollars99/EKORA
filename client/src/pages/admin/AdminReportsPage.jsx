@@ -29,7 +29,7 @@ import { adminApi } from '../../api';
 import { assetUrl } from '../../api/client';
 import { ADMIN_PAGE_SIZE, REPORT_REASONS } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
-import { formatDate, formatDateTime, formatPhoneDisplay } from '../../utils/format';
+import { formatDate, formatDateTime, formatEmail } from '../../utils/format';
 import { cn } from '../../utils/cn';
 import { accountStatusMeta, reportReasonLabel, reportStatusMeta } from './adminUtils';
 
@@ -264,7 +264,7 @@ export default function AdminReportsPage() {
                               ) : null}
                             </div>
                             <p className="text-[9px] text-ink/35">
-                              {target?.phone ? formatPhoneDisplay(target.phone) : 'Account removed'}
+                              {target?.email ? formatEmail(target.email) : 'Account removed'}
                             </p>
                           </div>
                         </div>
@@ -277,7 +277,7 @@ export default function AdminReportsPage() {
                             : 'Member unavailable'}
                         </p>
                         <p className="text-[9px] text-ink/35">
-                          {report.reporter?.phone ? formatPhoneDisplay(report.reporter.phone) : 'No reporter record'}
+                          {report.reporter?.email ? formatEmail(report.reporter.email) : 'No reporter record'}
                         </p>
                       </div>
                     </div>
@@ -430,7 +430,7 @@ export default function AdminReportsPage() {
                         : 'Member unavailable'}
                     </p>
                     <p className="text-[9px] text-ink/35">
-                      {selected.target?.phone ? formatPhoneDisplay(selected.target.phone) : 'Account removed'}
+                      {selected.target?.email ? formatEmail(selected.target.email) : 'Account removed'}
                     </p>
                   </div>
                 </div>
@@ -444,7 +444,7 @@ export default function AdminReportsPage() {
                         type="button"
                         onClick={() => {
                           setSelected(null);
-                          navigate(`/admin/users?search=${encodeURIComponent(selected.target.phone || selected.target.id)}`);
+                          navigate(`/admin/users?search=${encodeURIComponent(selected.target.email || selected.target.id)}`);
                         }}
                         className="inline-flex items-center gap-1 text-[9px] font-bold text-royal-600 hover:text-royal-700"
                       >
@@ -467,7 +467,7 @@ export default function AdminReportsPage() {
                         : 'Member unavailable'}
                     </p>
                     <p className="text-[9px] text-ink/35">
-                      {selected.reporter?.phone ? formatPhoneDisplay(selected.reporter.phone) : 'No record'}
+                      {selected.reporter?.email ? formatEmail(selected.reporter.email) : 'No record'}
                     </p>
                   </div>
                 </div>

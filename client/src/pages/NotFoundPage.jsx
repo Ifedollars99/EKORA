@@ -103,7 +103,7 @@ export default function NotFoundPage() {
                   {[
                     {
                       title: 'Real people only',
-                      body: 'Every member verifies a phone number before joining. Your number is never public.',
+                      body: 'Every member verifies an email address before joining. Your email is never public.',
                     },
                     {
                       title: 'Move at your pace',

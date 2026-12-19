@@ -34,7 +34,7 @@ import { accountApi, blocksApi, profileApi, reportsApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { REPORT_REASONS, REPORT_STATUSES } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
-import { formatDate, formatPhoneDisplay, formatRelative } from '../../utils/format';
+import { formatDate, formatEmail, formatRelative } from '../../utils/format';
 
 const planNames = { free: 'EKORA Free', gold: 'EKORA Gold', premium: 'EKORA Premium' };
 
@@ -420,10 +420,10 @@ export default function SettingsPage() {
                   {profile?.firstName} {profile?.lastName}
                 </p>
                 <p className="mt-0.5 truncate text-[10px] font-medium text-ink/40">
-                  {formatPhoneDisplay(user?.phone)}
+                  {formatEmail(user?.email)}
                 </p>
                 <p className="mt-1 text-[9px] font-bold uppercase tracking-wide text-emerald-700">
-                  Phone verified
+                  Email verified
                 </p>
               </div>
             </div>
@@ -451,7 +451,7 @@ export default function SettingsPage() {
               <LockKeyhole size={13} className="text-royal-600" /> Security
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-ink/45">
-              You sign in with a one-time code sent to your phone. We never use passwords, so there is no password to
+              You sign in with a one-time code sent to your email. We never use passwords, so there is no password to
               leak or forget.
             </p>
             <div className="mt-4 space-y-2">

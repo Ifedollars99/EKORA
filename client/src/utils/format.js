@@ -7,7 +7,11 @@ import {
   isYesterday,
 } from 'date-fns';
 
-export { formatPhoneDisplay } from './phone';
+export function formatEmail(value = '') {
+  return String(value || '')
+    .trim()
+    .toLowerCase();
+}
 
 export function getInitials(name = '') {
   return name

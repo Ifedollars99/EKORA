@@ -13,12 +13,15 @@ const membershipSchema = new mongoose.Schema(
 
 const userSchema = new mongoose.Schema(
   {
-    phone: {
+    email: {
       type: String,
       required: true,
       unique: true,
       immutable: true,
-      match: [/^\+[1-9]\d{6,14}$/, 'Invalid international phone number'],
+      lowercase: true,
+      trim: true,
+      maxlength: 254,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Invalid email address'],
     },
     role: { type: String, enum: ['user', 'admin'], default: 'user', index: true },
     status: {
@@ -29,7 +32,7 @@ const userSchema = new mongoose.Schema(
     },
     statusReason: { type: String, maxlength: 500, default: null },
     suspendedUntil: { type: Date, default: null },
-    phoneVerifiedAt: { type: Date, required: true, default: Date.now },
+    emailVerifiedAt: { type: Date, required: true, default: Date.now },
     profile: { type: mongoose.Schema.Types.ObjectId, ref: 'Profile', default: null },
     onboardingComplete: { type: Boolean, default: false, index: true },
     membership: { type: membershipSchema, default: () => ({}) },

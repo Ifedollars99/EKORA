@@ -772,7 +772,7 @@ export default function EditProfilePage() {
               <Info size={13} /> Privacy note
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-gold-900/55">
-              Your phone number, exact date of birth and private preferences are never exposed publicly. Other members
+              Your email address, exact date of birth and private preferences are never exposed publicly. Other members
               only see your first name, last initial and the profile details you choose to share.
             </p>
           </section>

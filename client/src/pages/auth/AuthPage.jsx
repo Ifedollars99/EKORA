@@ -1,21 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Crown, Heart, ShieldAlert, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Crown, Heart, Mail, ShieldAlert, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AuthLayout from '../../components/auth/AuthLayout';
-import PhoneField from '../../components/auth/PhoneField';
 import Button from '../../components/ui/Button';
-import { Field } from '../../components/ui/Field';
+import { Field, Input } from '../../components/ui/Field';
 import { authApi } from '../../api';
 import { PENDING_AUTH_KEY } from '../../api/client';
-import {
-  DEFAULT_COUNTRY,
-  formatPhoneDisplay,
-  getCountryName,
-  parsePhoneNumber,
-  splitPhoneNumber,
-} from '../../utils/phone';
+import { formatEmail } from '../../utils/format';
 import { apiErrorMessage, apiErrorCode } from '../../utils/errors';
 import { cn } from '../../utils/cn';
 
@@ -24,6 +17,8 @@ const modes = [
   { value: 'register', label: 'Join EKORA' },
 ];
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export default function AuthPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,21 +26,13 @@ export default function AuthPage() {
   const [config, setConfig] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const initialPhone = splitPhoneNumber(location.state?.phone) || {
-    country: DEFAULT_COUNTRY,
-    national: String(location.state?.digits || '').replace(/\D/g, ''),
-  };
-  const [country, setCountry] = useState(initialPhone.country);
-
   const {
-    control,
+    register,
     handleSubmit,
     setValue,
-    setError,
-    trigger,
-    formState: { errors, touchedFields },
+    formState: { errors },
   } = useForm({
-    defaultValues: { national: initialPhone.national },
+    defaultValues: { email: formatEmail(location.state?.email) },
     mode: 'onTouched',
   });
 
@@ -56,33 +43,20 @@ export default function AuthPage() {
       .catch(() => setConfig(null));
   }, []);
 
-  useEffect(() => {
-    if (touchedFields.national) trigger('national');
-  }, [country, touchedFields.national, trigger]);
-
-  const validatePhone = (value) => {
-    if (!String(value || '').replace(/\D/g, '')) return 'Enter your phone number.';
-    if (!parsePhoneNumber(value, country)?.isValid()) {
-      return `Enter a valid phone number for ${getCountryName(country)}.`;
-    }
+  const validateEmail = (value) => {
+    const email = formatEmail(value);
+    if (!email) return 'Enter your email address.';
+    if (!EMAIL_PATTERN.test(email)) return 'Enter a valid email address.';
     return true;
   };
 
-  const onSubmit = async ({ national }) => {
-    const parsed = parsePhoneNumber(national, country);
-    if (!parsed?.isValid()) {
-      setError('national', {
-        message: `Enter a valid phone number for ${getCountryName(country)}.`,
-      });
-      return;
-    }
-
+  const onSubmit = async ({ email }) => {
+    const normalized = formatEmail(email);
     setSubmitting(true);
     try {
-      const phone = parsed.number;
-      const response = await authApi.requestOtp({ phone, purpose: mode });
+      const response = await authApi.requestOtp({ email: normalized, purpose: mode });
       const pending = {
-        phone: response.data.phone,
+        email: response.data.email,
         purpose: mode,
         devOtp: response.data.devOtp || '',
         resendAfter: response.data.resendAfter || 60,
@@ -92,18 +66,18 @@ export default function AuthPage() {
       sessionStorage.setItem(PENDING_AUTH_KEY, JSON.stringify(pending));
       toast.success(
         response.data.developmentMode
-          ? 'Mock verification code ready. Nothing was sent by SMS.'
-          : `Code sent to ${formatPhoneDisplay(response.data.phone)}.`
+          ? 'Mock verification code ready. Nothing was sent by email.'
+          : `Code sent to ${response.data.email}.`
       );
       navigate('/auth/verify');
     } catch (error) {
       const code = apiErrorCode(error);
       if (code === 'ACCOUNT_EXISTS' && mode === 'register') {
         setMode('login');
-        toast.error('That number already has an EKORA account. Sign in instead.');
+        toast.error('That email already has an EKORA account. Sign in instead.');
       } else if (code === 'ACCOUNT_NOT_FOUND' && mode === 'login') {
         setMode('register');
-        toast('That number is new to EKORA. Create your profile to join.', { icon: '✨' });
+        toast('That email is new to EKORA. Create your profile to join.', { icon: '✨' });
       } else {
         toast.error(apiErrorMessage(error));
       }
@@ -112,12 +86,10 @@ export default function AuthPage() {
     }
   };
 
-  const fillDemo = (phone) => {
-    const split = splitPhoneNumber(phone);
-    if (!split) return;
+  const fillDemo = (email) => {
+    if (!email) return;
     setMode('login');
-    setCountry(split.country);
-    setValue('national', split.national, { shouldValidate: true, shouldTouch: true });
+    setValue('email', formatEmail(email), { shouldValidate: true, shouldDirty: true, shouldTouch: true });
   };
 
   const isRegister = mode === 'register';
@@ -132,8 +104,8 @@ export default function AuthPage() {
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-ink/50">
             {isRegister
-              ? 'Create a thoughtful profile, meet phone-verified people, and take your time.'
-              : 'Sign in with the phone number linked to your EKORA profile.'}
+              ? 'Create a thoughtful profile, meet email-verified people, and take your time.'
+              : 'Sign in with the email address linked to your EKORA profile.'}
           </p>
         </div>
 
@@ -169,29 +141,21 @@ export default function AuthPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <Field
-            label="Phone number"
-            htmlFor="phone"
-            error={errors.national?.message}
-            hint="Choose your country, then enter your mobile number. We’ll text a 6-digit code. Standard SMS rates may apply."
+            label="Email address"
+            htmlFor="email"
+            error={errors.email?.message}
+            hint="We’ll email you a 6-digit verification code. Delivered straight to your inbox — completely free."
             required
           >
-            <Controller
-              name="national"
-              control={control}
-              rules={{ validate: validatePhone }}
-              render={({ field }) => (
-                <PhoneField
-                  id="phone"
-                  name={field.name}
-                  country={country}
-                  onCountryChange={setCountry}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  inputRef={field.ref}
-                  error={errors.national?.message}
-                />
-              )}
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              leftIcon={Mail}
+              error={errors.email?.message}
+              {...register('email', { validate: validateEmail })}
             />
           </Field>
 
@@ -202,7 +166,7 @@ export default function AuthPage() {
           <p className="text-center text-[11px] leading-relaxed text-ink/35">
             By continuing, you confirm you are at least 18 years old.{' '}
             <span className="font-bold text-ink/55">EKORA is not for kids.</span> You agree to EKORA’s
-            community standards. Your phone number is never shown publicly.
+            community standards. Your email address is never shown publicly.
           </p>
         </form>
 
@@ -214,28 +178,28 @@ export default function AuthPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gold-800">
-                  Development mock SMS
+                  Development mock email
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-gold-800/65">
-                  No live SMS is sent in this environment. The six-digit code appears on the next screen.
+                  No live email is sent in this environment. The six-digit code appears on the next screen.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {config.demoPhone ? (
+                  {config.demoEmail ? (
                     <button
                       type="button"
-                      onClick={() => fillDemo(config.demoPhone)}
+                      onClick={() => fillDemo(config.demoEmail)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-gold-600/20 bg-white px-2.5 py-1.5 text-[10px] font-bold text-gold-800 transition hover:border-gold-600/40"
                     >
-                      <Heart size={11} /> Demo: {formatPhoneDisplay(config.demoPhone)}
+                      <Heart size={11} /> Demo: {formatEmail(config.demoEmail)}
                     </button>
                   ) : null}
-                  {config.adminPhone ? (
+                  {config.adminEmail ? (
                     <button
                       type="button"
-                      onClick={() => fillDemo(config.adminPhone)}
+                      onClick={() => fillDemo(config.adminEmail)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-gold-600/20 bg-white px-2.5 py-1.5 text-[10px] font-bold text-gold-800 transition hover:border-gold-600/40"
                     >
-                      <Crown size={11} /> Admin: {formatPhoneDisplay(config.adminPhone)}
+                      <Crown size={11} /> Admin: {formatEmail(config.adminEmail)}
                     </button>
                   ) : null}
                 </div>
@@ -246,7 +210,7 @@ export default function AuthPage() {
 
         <div className="mt-7 grid grid-cols-3 gap-2 border-t border-ink/[0.06] pt-5">
           {[
-            { icon: ShieldCheck, label: 'Phone verified' },
+            { icon: ShieldCheck, label: 'Email verified' },
             { icon: Star, label: 'Intentional profiles' },
             { icon: ShieldAlert, label: '18+ community' },
           ].map((item) => {

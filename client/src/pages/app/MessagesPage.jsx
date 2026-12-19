@@ -1028,7 +1028,7 @@ export default function MessagesPage() {
             <div className="border-t border-ink/[0.06] bg-mist/60 px-4 py-2.5">
               <p className="flex items-center gap-1.5 text-[9px] leading-relaxed text-ink/35">
                 <ShieldOff size={11} className="shrink-0 text-emerald-600" />
-                Your phone number is never shown. Report anything that feels wrong.
+                Your email address is never shown. Report anything that feels wrong.
               </p>
             </div>
           </aside>

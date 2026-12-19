@@ -1,14 +1,14 @@
 import config from '../config/env.js';
-import OtpVerification from '../models/OtpVerification.js';
+import EmailVerification from '../models/EmailVerification.js';
 import Profile from '../models/Profile.js';
 import User from '../models/User.js';
 import { refreshMembership } from '../services/membershipService.js';
-import { sendOtpSms, smsStatus } from '../services/smsService.js';
+import { sendOtpEmail, emailStatus } from '../services/emailService.js';
 import { createNotification } from '../services/notificationService.js';
 import { processImage, removeUploads } from '../services/imageService.js';
 import { AppError, asyncHandler } from '../utils/AppError.js';
 import { calculateProfileCompletion } from '../utils/profileCompletion.js';
-import { assertPhoneNumber, formatPhoneDisplay } from '../utils/phone.js';
+import { assertEmail } from '../utils/email.js';
 import { generateOtp, hashOtp, safeCompare, signAccessToken, signRegistrationToken } from '../utils/tokens.js';
 import { serializeSelf } from '../utils/serializers.js';
 import { calculateAge, parsePreferences, parseProfileFields } from '../validators/profileValidators.js';
@@ -38,36 +38,36 @@ async function assertAccountUsable(user) {
 export const requestOtp = asyncHandler(async (req, res) => {
   const purpose = req.body.purpose || 'register';
   assertPurpose(purpose);
-  const phone = assertPhoneNumber(req.body.phone);
+  const email = assertEmail(req.body.email);
 
-  const existingUser = await User.findOne({ phone });
+  const existingUser = await User.findOne({ email });
   if (purpose === 'register' && existingUser) {
     throw new AppError(
-      'An EKORA account already exists with this number. Sign in to continue.',
+      'An EKORA account already exists with this email. Sign in to continue.',
       409,
       'ACCOUNT_EXISTS'
     );
   }
   if (purpose === 'login' && !existingUser) {
     throw new AppError(
-      'No EKORA account was found for this number. Create your profile to join.',
+      'No EKORA account was found for this email. Create your profile to join.',
       404,
       'ACCOUNT_NOT_FOUND'
     );
   }
   await assertAccountUsable(existingUser);
 
-  const status = smsStatus();
+  const status = emailStatus();
   if (!status.configured) {
     throw new AppError(
-      'Phone verification is temporarily unavailable because SMS delivery has not been configured.',
+      'Email verification is temporarily unavailable because email delivery has not been configured.',
       503,
-      'SMS_NOT_CONFIGURED'
+      'EMAIL_NOT_CONFIGURED'
     );
   }
 
   const now = new Date();
-  const existingOtp = await OtpVerification.findOne({ phone, purpose });
+  const existingOtp = await EmailVerification.findOne({ email, purpose });
   if (existingOtp?.lastSentAt) {
     const elapsed = (now - new Date(existingOtp.lastSentAt)) / 1000;
     if (elapsed < config.otpResendSeconds) {
@@ -85,7 +85,7 @@ export const requestOtp = asyncHandler(async (req, res) => {
     existingOtp?.windowStartedAt && now - new Date(existingOtp.windowStartedAt) < 60 * 60 * 1000;
   if (windowActive && existingOtp.sendCount >= config.otpMaxPerHour) {
     throw new AppError(
-      'You have requested too many codes for this number. Please try again in an hour.',
+      'You have requested too many codes for this email. Please try again in an hour.',
       429,
       'OTP_LIMIT_REACHED'
     );
@@ -94,12 +94,12 @@ export const requestOtp = asyncHandler(async (req, res) => {
   const code = generateOtp();
   const expiresAt = new Date(now.getTime() + config.otpExpiryMinutes * 60 * 1000);
 
-  // Delivery happens before the code is persisted, so a provider outage can
+  // Delivery happens before the code is persisted, so a mail server outage can
   // never look like a successful verification request.
-  const delivery = await sendOtpSms({ phone, code, purpose });
+  const delivery = await sendOtpEmail({ email, code, purpose });
 
-  await OtpVerification.findOneAndUpdate(
-    { phone, purpose },
+  await EmailVerification.findOneAndUpdate(
+    { email, purpose },
     {
       $set: {
         codeHash: hashOtp(code),
@@ -119,9 +119,9 @@ export const requestOtp = asyncHandler(async (req, res) => {
 
   res.status(200).json({
     success: true,
-    message: `A 6-digit code has been sent to ${formatPhoneDisplay(phone)}.`,
+    message: `A 6-digit code has been sent to ${email}.`,
     data: {
-      phone,
+      email,
       purpose,
       expiresIn: config.otpExpiryMinutes * 60,
       resendAfter: config.otpResendSeconds,
@@ -134,14 +134,14 @@ export const requestOtp = asyncHandler(async (req, res) => {
 export const verifyOtp = asyncHandler(async (req, res) => {
   const purpose = req.body.purpose || 'register';
   assertPurpose(purpose);
-  const phone = assertPhoneNumber(req.body.phone);
+  const email = assertEmail(req.body.email);
   const code = String(req.body.code || '').trim();
 
   if (!/^\d{6}$/.test(code)) {
-    throw new AppError('Enter the 6-digit code from your SMS.', 422, 'INVALID_OTP_FORMAT');
+    throw new AppError('Enter the 6-digit code from your email.', 422, 'INVALID_OTP_FORMAT');
   }
 
-  const otp = await OtpVerification.findOne({ phone, purpose }).select('+codeHash');
+  const otp = await EmailVerification.findOne({ email, purpose }).select('+codeHash');
   if (!otp || otp.consumedAt) {
     throw new AppError('Request a new verification code to continue.', 401, 'OTP_NOT_FOUND');
   }
@@ -170,27 +170,27 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   otp.consumedAt = new Date();
   await otp.save();
 
-  const user = await User.findOne({ phone });
+  const user = await User.findOne({ email });
   await assertAccountUsable(user);
 
   if (purpose === 'register') {
     if (user) {
-      throw new AppError('An account already exists for this number. Please sign in.', 409, 'ACCOUNT_EXISTS');
+      throw new AppError('An account already exists for this email. Please sign in.', 409, 'ACCOUNT_EXISTS');
     }
     return res.status(200).json({
       success: true,
-      message: 'Phone number verified. Now let’s build your profile.',
+      message: 'Email verified. Now let’s build your profile.',
       data: {
-        phone,
+        email,
         verified: true,
         next: 'onboarding',
-        registrationToken: signRegistrationToken(phone),
+        registrationToken: signRegistrationToken(email),
       },
     });
   }
 
   if (!user) {
-    throw new AppError('No account was found for this number.', 404, 'ACCOUNT_NOT_FOUND');
+    throw new AppError('No account was found for this email.', 404, 'ACCOUNT_NOT_FOUND');
   }
 
   const profile = user.profile ? await Profile.findById(user.profile) : null;
@@ -203,12 +203,12 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   if (!user.onboardingComplete) {
     return res.status(200).json({
       success: true,
-      message: 'Phone verified. Complete your profile to continue.',
+      message: 'Email verified. Complete your profile to continue.',
       data: {
-        phone,
+        email,
         verified: true,
         next: 'onboarding',
-        registrationToken: signRegistrationToken(phone),
+        registrationToken: signRegistrationToken(email),
       },
     });
   }
@@ -232,12 +232,12 @@ export const verifyOtp = asyncHandler(async (req, res) => {
 });
 
 export const registerProfile = asyncHandler(async (req, res) => {
-  const phone = req.registration.phone;
+  const email = assertEmail(req.registration.email);
   const files = getUploadedFiles(req);
 
-  const existingUser = await User.findOne({ phone });
+  const existingUser = await User.findOne({ email });
   if (existingUser) {
-    throw new AppError('An account already exists for this number. Please sign in.', 409, 'ACCOUNT_EXISTS');
+    throw new AppError('An account already exists for this email. Please sign in.', 409, 'ACCOUNT_EXISTS');
   }
   if (!files.length) {
     throw new AppError('Add a profile photograph to finish creating your account.', 422, 'PHOTO_REQUIRED', {
@@ -279,8 +279,8 @@ export const registerProfile = asyncHandler(async (req, res) => {
   let user;
   try {
     user = await User.create({
-      phone,
-      phoneVerifiedAt: new Date(),
+      email,
+      emailVerifiedAt: new Date(),
       onboardingComplete: false,
       lastLoginAt: new Date(),
       lastActiveAt: new Date(),
@@ -358,20 +358,21 @@ export const logoutAllDevices = asyncHandler(async (req, res) => {
 });
 
 export const authConfig = asyncHandler(async (_req, res) => {
-  const status = smsStatus();
+  const status = emailStatus();
   res.json({
     success: true,
     data: {
-      smsMode: status.mode,
+      emailMode: status.mode,
       provider: status.provider,
-      smsConfigured: status.configured,
+      emailConfigured: status.configured,
       devOtpEnabled: config.mockOtpEnabled,
       paymentsEnabled: false,
       ...(config.mockOtpEnabled
         ? {
-            demoPhone: config.demoPhone,
-            adminPhone: config.adminPhones[0],
-            message: 'Development mock SMS is enabled. Verification codes are shown in the app and never sent by a live provider.',
+            demoEmail: config.demoEmail,
+            adminEmail: config.adminEmails[0],
+            message:
+              'Development mock email is enabled. Verification codes are shown in the app and never sent by a live mail server.',
           }
         : {}),
     },

@@ -34,9 +34,9 @@ export function errorHandler(error, _req, res, _next) {
 
   if (error.code === 11000) {
     statusCode = 409;
-    if (error.keyPattern?.phone) {
-      code = 'PHONE_EXISTS';
-      message = 'An account with this phone number already exists. Please sign in.';
+    if (error.keyPattern?.email) {
+      code = 'EMAIL_EXISTS';
+      message = 'An account with this email already exists. Please sign in.';
     } else if (error.keyPattern?.pairKey) {
       code = 'MATCH_EXISTS';
       message = 'You already have a match with this person.';

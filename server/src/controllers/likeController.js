@@ -252,7 +252,7 @@ export const getReceivedLikes = asyncHandler(async (req, res) => {
       meta: {
         total: items.length,
         newCount: items.filter((item) => item.isNew).length,
-        note: 'Only real, verified phone numbers can appear here. Never share financial details with a new connection.',
+        note: 'Only real, email-verified members can appear here. Never share financial details with a new connection.',
       },
     },
   });

@@ -85,7 +85,7 @@ export function serializeSelf(user, profile) {
   const plan = user.membership?.plan || 'free';
   return {
     id: String(user._id),
-    phone: user.phone,
+    email: user.email,
     role: user.role,
     status: user.status,
     onboardingComplete: user.onboardingComplete,

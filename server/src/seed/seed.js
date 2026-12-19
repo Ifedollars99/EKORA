@@ -14,11 +14,11 @@ import CommunityStreakActivity from '../models/CommunityStreakActivity.js';
 import Conversation from '../models/Conversation.js';
 import Gift from '../models/Gift.js';
 import GiftCatalog from '../models/GiftCatalog.js';
+import EmailVerification from '../models/EmailVerification.js';
 import Like from '../models/Like.js';
 import Match from '../models/Match.js';
 import Message from '../models/Message.js';
 import Notification from '../models/Notification.js';
-import OtpVerification from '../models/OtpVerification.js';
 import Profile from '../models/Profile.js';
 import Report from '../models/Report.js';
 import Story from '../models/Story.js';
@@ -88,12 +88,12 @@ function membershipFor(plan) {
   };
 }
 
-async function createAccount({ person, phone, role = 'user', createdAt, lastActiveAt }) {
+async function createAccount({ person, email, role = 'user', createdAt, lastActiveAt }) {
   const user = await User.create({
-    phone,
+    email,
     role,
     status: 'active',
-    phoneVerifiedAt: atDaysAgo(60),
+    emailVerifiedAt: atDaysAgo(60),
     onboardingComplete: true,
     membership: membershipFor(person.plan || 'free'),
     lastActiveAt,
@@ -969,7 +969,6 @@ export async function runSeed({ force = false, silent = false } = {}) {
       Match.deleteMany({}),
       Message.deleteMany({}),
       Notification.deleteMany({}),
-      OtpVerification.deleteMany({}),
       Profile.deleteMany({}),
       Report.deleteMany({}),
       Story.deleteMany({}),
@@ -982,14 +981,15 @@ export async function runSeed({ force = false, silent = false } = {}) {
       User.deleteMany({}),
       Wallet.deleteMany({}),
     ]);
+    await EmailVerification.deleteMany({});
     if (!silent) console.log('[seed] Cleared existing data.');
   }
 
   const admin = await User.create({
-    phone: config.adminPhones[0],
+    email: config.adminEmails[0],
     role: 'admin',
     status: 'active',
-    phoneVerifiedAt: atDaysAgo(90),
+    emailVerifiedAt: atDaysAgo(90),
     onboardingComplete: true,
     membership: membershipFor('free'),
     lastActiveAt: new Date(),
@@ -1002,17 +1002,17 @@ export async function runSeed({ force = false, silent = false } = {}) {
   const demoDefinition = SEED_PROFILES.find((person) => person.key === 'kemi');
   const demoAccount = await createAccount({
     person: demoDefinition,
-    phone: config.demoPhone,
+    email: config.demoEmail,
     createdAt: atDaysAgo(5),
     lastActiveAt: new Date(),
   });
   accounts.kemi = demoAccount;
 
   for (const [index, person] of SEED_PROFILES.filter((item) => item.key !== 'kemi').entries()) {
-    const phone = `+234802000${String(10 + index).padStart(4, '0')}`;
+    const email = `${person.key}@seed.ekora.app`;
     const account = await createAccount({
       person,
-      phone,
+      email,
       createdAt: atDaysAgo(person.joinedDaysAgo || (index % 25) + 2),
       lastActiveAt: atDaysAgo(0, (index % 12) * 2),
     });
@@ -1183,13 +1183,13 @@ export async function runSeed({ force = false, silent = false } = {}) {
 
   if (!silent) {
     console.log('\n[seed] EKORA demo data ready.');
-    console.log(`[seed] Admin: ${config.adminPhones[0]}`);
-    console.log(`[seed] Demo member: ${config.demoPhone} (Kemi, Gold member)`);
-    console.log('[seed] Use the in-app development OTP when signing in.\n');
+    console.log(`[seed] Admin: ${config.adminEmails[0]}`);
+    console.log(`[seed] Demo member: ${config.demoEmail} (Kemi, Gold member)`);
+    console.log('[seed] Use the in-app development verification code when signing in.\n');
     console.table(counts);
   }
 
-  return { skipped: false, adminPhone: config.adminPhones[0], demoPhone: config.demoPhone, ...counts };
+  return { skipped: false, adminEmail: config.adminEmails[0], demoEmail: config.demoEmail, ...counts };
 }
 
 const isDirectRun = process.argv[1] && process.argv[1].endsWith('seed.js');

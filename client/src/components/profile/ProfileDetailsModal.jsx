@@ -164,7 +164,7 @@ export default function ProfileDetailsModal({
             <ShieldOff size={12} /> Block
           </button>
           <span className="inline-flex items-center gap-1.5 text-emerald-700">
-            <Shield size={12} /> Phone private
+            <Shield size={12} /> Email private
           </span>
         </div>
       ) : null}
@@ -386,7 +386,7 @@ export default function ProfileDetailsModal({
 
           <p className="rounded-2xl bg-gold-50/70 px-4 py-3 text-[10px] leading-relaxed text-gold-800/70">
             Meet in a public place, tell someone you trust, and never send money to someone you have not met.
-            EKORA will never display your phone number publicly.
+            EKORA will never display your email address publicly.
           </p>
         </div>
       </div>

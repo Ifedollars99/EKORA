@@ -69,7 +69,7 @@ export async function authenticateMedia(req, _res, next) {
 export async function authenticateRegistration(req, _res, next) {
   try {
     const token = extractBearerToken(req) || req.body?.registrationToken;
-    if (!token) throw new AppError('Verify your phone number to continue.', 401, 'REGISTRATION_TOKEN_REQUIRED');
+    if (!token) throw new AppError('Verify your email address to continue.', 401, 'REGISTRATION_TOKEN_REQUIRED');
     const payload = verifyToken(token, 'registration');
     req.registration = payload;
     next();

@@ -13,8 +13,11 @@ const truthy = (value, fallback = false) => {
   return ['true', '1', 'yes', 'on'].includes(String(value).toLowerCase());
 };
 
-const smsProvider = (process.env.SMS_PROVIDER || (isProduction ? '' : 'mock')).toLowerCase();
-const mockOtpEnabled = !isProduction && (truthy(process.env.DEV_MOCK_OTP) || smsProvider === 'mock');
+const emailProvider = (process.env.EMAIL_PROVIDER || (isProduction ? '' : 'mock')).toLowerCase();
+const mockOtpEnabled = !isProduction && (truthy(process.env.DEV_MOCK_OTP) || emailProvider === 'mock');
+const smtpPort = Number(process.env.SMTP_PORT) || 587;
+const smtpSecure = truthy(process.env.SMTP_SECURE, smtpPort === 465);
+const smtpFrom = process.env.EMAIL_FROM || process.env.SMTP_USER || '';
 
 const aiEnabled = truthy(process.env.AI_ENABLED, true);
 const aiApiKey = process.env.AI_API_KEY || '';
@@ -24,7 +27,11 @@ if (isProduction) {
   if (!process.env.MONGODB_URI) missing.push('MONGODB_URI');
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) missing.push('JWT_SECRET (min 32 chars)');
   if (!process.env.OTP_PEPPER || process.env.OTP_PEPPER.length < 16) missing.push('OTP_PEPPER (min 16 chars)');
-  if (!['termii', 'africastalking'].includes(smsProvider)) missing.push('SMS_PROVIDER (termii or africastalking)');
+  if (emailProvider !== 'smtp') missing.push('EMAIL_PROVIDER (smtp)');
+  if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
+  if (!process.env.SMTP_USER) missing.push('SMTP_USER');
+  if (!process.env.SMTP_PASS) missing.push('SMTP_PASS');
+  if (!smtpFrom) missing.push('EMAIL_FROM');
   if (missing.length) {
     throw new Error(`Missing or unsafe production configuration: ${missing.join(', ')}`);
   }
@@ -77,30 +84,26 @@ export const config = {
   otpResendSeconds: Number(process.env.OTP_RESEND_SECONDS) || 60,
   otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS) || 5,
   otpMaxPerHour: Number(process.env.OTP_MAX_PER_HOUR) || 5,
-  smsProvider,
+  emailProvider,
   mockOtpEnabled,
-  termii: {
-    apiKey: process.env.TERMII_API_KEY || '',
-    senderId: process.env.TERMII_SENDER_ID || 'Ekora',
-    sharedSenderIds: (process.env.TERMII_SHARED_SENDER_IDS || 'N-Alert,Termii')
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean),
-    channel: process.env.TERMII_CHANNEL || 'dnd',
-    baseUrl: process.env.TERMII_BASE_URL || 'https://api.ng.termii.com',
-  },
-  africastalking: {
-    apiKey: process.env.AT_API_KEY || '',
-    username: process.env.AT_USERNAME || '',
-    senderId: process.env.AT_SENDER_ID || '',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: smtpPort,
+    secure: smtpSecure,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: smtpFrom,
   },
   uploadDir: process.env.UPLOAD_DIR
     ? path.resolve(serverRoot, process.env.UPLOAD_DIR)
     : path.join(serverRoot, 'uploads'),
   autoApproveUploads: truthy(process.env.AUTO_APPROVE_UPLOADS, !isProduction),
   seedOnStart: truthy(process.env.SEED_ON_START, false),
-  adminPhones: (process.env.ADMIN_PHONES || '+2348020000001').split(',').map((v) => v.trim()).filter(Boolean),
-  demoPhone: process.env.DEMO_PHONE || '+2348020000002',
+  adminEmails: (process.env.ADMIN_EMAILS || 'admin@ekora.app')
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean),
+  demoEmail: (process.env.DEMO_EMAIL || 'demo@ekora.app').trim().toLowerCase(),
   socketPath: '/socket.io',
   coins: {
     currencyName: process.env.COIN_CURRENCY_NAME || 'EKORA Coins',

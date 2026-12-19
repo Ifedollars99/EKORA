@@ -38,7 +38,7 @@ import { ADMIN_PAGE_SIZE, genderLabel, labelFor } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
 import {
   formatDate,
-  formatPhoneDisplay,
+  formatEmail,
   formatRelative,
   memberSince,
 } from '../../utils/format';
@@ -53,7 +53,7 @@ import {
   VERIFICATION_OPTIONS,
 } from './adminUtils';
 
-const nameOf = (profile, phone) =>
+const nameOf = (profile, email) =>
   profile ? `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Member' : 'Incomplete profile';
 
 const verificationTone = { verified: 'success', pending: 'warning', unverified: 'neutral' };
@@ -303,7 +303,7 @@ export default function AdminUsersPage() {
         <div className="grid gap-3 md:grid-cols-[1.5fr_repeat(3,1fr)_auto]">
           <Input
             leftIcon={Search}
-            placeholder="Search name, phone, city or occupation"
+            placeholder="Search name, email, city or occupation"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             aria-label="Search members"
@@ -404,19 +404,19 @@ export default function AdminUsersPage() {
                           <div className="flex items-center gap-3">
                             <Avatar
                               src={profile?.photo}
-                              name={profile?.firstName || user.phone}
+                              name={profile?.firstName || user.email}
                               size="md"
                               online={profile?.isOnline}
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <p className="max-w-[190px] truncate text-[12px] font-bold text-ink">
-                                  {nameOf(profile, user.phone)}
+                                  {nameOf(profile, user.email)}
                                 </p>
                                 {verification === 'verified' ? <VerifiedBadge size="sm" /> : null}
                               </div>
                               <p className="mt-0.5 text-[10px] font-medium text-ink/40">
-                                {formatPhoneDisplay(user.phone)}
+                                {formatEmail(user.email)}
                               </p>
                               <p className="mt-0.5 text-[9px] text-ink/30">
                                 {profile ? `${profile.age} · ${genderLabel(profile.gender)}` : 'Onboarding incomplete'}
@@ -510,16 +510,16 @@ export default function AdminUsersPage() {
                   <div className="flex items-start gap-3">
                     <Avatar
                       src={profile?.photo}
-                      name={profile?.firstName || user.phone}
+                      name={profile?.firstName || user.email}
                       size="lg"
                       online={profile?.isOnline}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-[13px] font-bold text-ink">{nameOf(profile, user.phone)}</p>
+                        <p className="truncate text-[13px] font-bold text-ink">{nameOf(profile, user.email)}</p>
                         {profile?.verification?.status === 'verified' ? <VerifiedBadge size="sm" /> : null}
                       </div>
-                      <p className="mt-0.5 text-[10px] text-ink/40">{formatPhoneDisplay(user.phone)}</p>
+                      <p className="mt-0.5 text-[10px] text-ink/40">{formatEmail(user.email)}</p>
                       <p className="mt-1 text-[10px] text-ink/45">
                         {[profile?.city, profile?.state].filter(Boolean).join(', ') || 'Location not set'}
                       </p>
@@ -566,7 +566,7 @@ export default function AdminUsersPage() {
             icon={Users}
             tone="royal"
             title="No members match these filters"
-            description="Try a different name, phone number, status or membership plan. Search covers first name, last name, city and occupation."
+            description="Try a different name, email address, status or membership plan. Search covers email, first name, last name, city and occupation."
             action={
               hasFilters ? (
                 <Button variant="primary" onClick={clearFilters}>
@@ -582,7 +582,7 @@ export default function AdminUsersPage() {
         open={drawerOpen}
         onClose={closeDrawer}
         title="Member record"
-        description={detail?.user ? formatPhoneDisplay(detail.user.phone) : 'Loading account details'}
+        description={detail?.user ? formatEmail(detail.user.email) : 'Loading account details'}
         width="max-w-2xl"
         footer={
           <div className="flex items-center justify-between gap-2">
@@ -635,7 +635,7 @@ export default function AdminUsersPage() {
                     >
                       <img
                         src={assetUrl(photo.url)}
-                        alt={`${nameOf(detail.profile, detail.user.phone)} profile`}
+                        alt={`${nameOf(detail.profile, detail.user.email)} profile`}
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         loading="lazy"
                       />
@@ -915,9 +915,9 @@ export default function AdminUsersPage() {
         }
       >
         <div className="rounded-2xl bg-mist px-3.5 py-3 text-[11px] leading-relaxed text-ink/55">
-          <p className="font-bold text-ink">{detail ? nameOf(detail.profile, detail.user.phone) : 'This member'}</p>
+          <p className="font-bold text-ink">{detail ? nameOf(detail.profile, detail.user.email) : 'This member'}</p>
           <p className="mt-0.5 text-[10px] text-ink/40">
-            {detail?.user?.phone ? formatPhoneDisplay(detail.user.phone) : ''}
+            {detail?.user?.email ? formatEmail(detail.user.email) : ''}
           </p>
           {statusForm.status !== 'active' ? (
             <p className="mt-2 rounded-xl bg-white px-3 py-2 text-[10px] text-ink/50">
@@ -942,7 +942,7 @@ function MemberHeader({ detail }) {
       <div className="flex items-start gap-4">
         <Avatar
           src={profile?.photo}
-          name={profile?.firstName || user.phone}
+          name={profile?.firstName || user.email}
           size="xl"
           online={profile?.isOnline}
           ring
@@ -950,13 +950,13 @@ function MemberHeader({ detail }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-2xl font-semibold leading-tight text-ink">
-              {nameOf(profile, user.phone)}
+              {nameOf(profile, user.email)}
             </h2>
             {verification === 'verified' ? <VerifiedBadge size="sm" /> : null}
             {plan !== 'free' ? <PlanBadge tier={plan} size="sm" /> : null}
           </div>
           <p className="mt-1 text-[11px] font-semibold text-ink/45">
-            {formatPhoneDisplay(user.phone)}
+            {formatEmail(user.email)}
             {profile ? ` · ${profile.age} · ${genderLabel(profile.gender)}` : ''}
           </p>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-ink/40">

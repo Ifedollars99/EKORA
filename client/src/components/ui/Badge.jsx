@@ -42,7 +42,7 @@ export function VerifiedBadge({ size = 'md', showLabel = false, className }) {
         size === 'sm' ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[10px]',
         className
       )}
-      title="Phone and identity verified by EKORA"
+      title="Email and identity verified by EKORA"
     >
       <BadgeCheck size={size === 'sm' ? 11 : 13} />
       {showLabel ? 'Verified' : null}

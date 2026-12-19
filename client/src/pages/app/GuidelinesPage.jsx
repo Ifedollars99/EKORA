@@ -14,6 +14,7 @@ import {
   HeartHandshake,
   LifeBuoy,
   LockKeyhole,
+  MailCheck,
   MapPin,
   MessageCircleOff,
   PhoneCall,
@@ -58,11 +59,11 @@ const sections = [
     rules: [
       'Use your own recent photographs. Do not use someone else’s photos, stock images or heavily filtered images that misrepresent you.',
       'Give your real first name, age and location. Date of birth is fixed after onboarding and reviewed by support if it is wrong.',
-      'Keep one account per person and one phone number per account. Duplicate or shared accounts may be removed.',
+      'Keep one account per person and one email address per account. Duplicate or shared accounts may be removed.',
       'Do not impersonate a public figure, another member or an EKORA staff member.',
       'If you are a public figure or use a stage name, contact support before creating a profile so we can verify you properly.',
     ],
-    note: 'The verified badge means our team has reviewed the member’s phone and submitted identity evidence. It is not a guarantee of character — always use your own judgement.',
+    note: 'The verified badge means our team has reviewed the member’s email and submitted identity evidence. It is not a guarantee of character — always use your own judgement.',
   },
   {
     id: 'respect',
@@ -75,7 +76,7 @@ const sections = [
       'Respect a pass, an unmatch, a block or a slow reply. Do not create another account to get around someone’s boundary.',
       'Do not send sexual, violent or degrading content unless it is clearly welcomed. When in doubt, do not send it.',
       'Harassment, threats, hate speech, body-shaming and discriminatory abuse are never acceptable.',
-      'Do not pressure anyone for their phone number, address, social handles or a meeting.',
+      'Do not pressure anyone for their personal contact details, address, social handles or a meeting.',
       'Keep conversations respectful even when you are disappointed. You can simply stop replying or unmatch.',
     ],
     note: 'A match is permission to start a conversation, not permission to demand attention. You can unmatch at any time without explaining yourself.',
@@ -86,10 +87,10 @@ const sections = [
     icon: LockKeyhole,
     title: 'Your privacy comes first',
     intro:
-      'Your phone number is never shown publicly. Treat your personal information the way you would treat your house keys.',
+      'Your email address is never shown publicly. Treat your personal information the way you would treat your house keys.',
     rules: [
       'Never share your EKORA OTP, password, BVN, bank details, PIN or full home address with another member.',
-      'EKORA staff will never ask for your OTP, password or card PIN inside a chat or by phone.',
+      'EKORA staff will never ask for your OTP, password or card PIN in a chat, by email or by phone.',
       'Be careful with your workplace, daily routine and family details until you have built real trust.',
       'Use the visibility controls in Settings to hide from discovery or hide your online status whenever you need to.',
       'Screenshotting or sharing someone’s private photos or conversations without consent is a serious violation.',
@@ -122,7 +123,7 @@ const sections = [
     rules: [
       'Your primary photo must clearly show your face and be a real photograph of you.',
       'No nudity, sexually explicit content, violence, weapons, self-harm or content involving minors.',
-      'Do not include phone numbers, social handles, email addresses, QR codes or advertising in images.',
+      'Do not include contact details, social handles, QR codes or advertising in images.',
       'Do not upload images you do not have the right to use, including stolen or AI-generated likenesses of real people.',
       'Photos are reviewed before they appear publicly in production. Rejected photos are removed.',
     ],
@@ -217,7 +218,7 @@ export default function GuidelinesPage() {
             <div className="mt-6 flex flex-wrap gap-2">
               {[
                 { icon: UserRoundCheck, label: '18+ only' },
-                { icon: PhoneCall, label: 'Phone verified' },
+                { icon: MailCheck, label: 'Email verified' },
                 { icon: EyeOff, label: 'Private by default' },
                 { icon: LockKeyhole, label: 'Safety never paywalled' },
               ].map((item) => (

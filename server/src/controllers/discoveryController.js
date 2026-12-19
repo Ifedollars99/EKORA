@@ -62,7 +62,7 @@ export const getDiscoveryFeed = asyncHandler(async (req, res) => {
     deletedAt: null,
   };
   const candidateUsers = await User.find(userQuery)
-    .select('_id lastActiveAt membership createdAt phoneVerifiedAt')
+    .select('_id lastActiveAt membership createdAt emailVerifiedAt')
     .limit(600)
     .lean();
   const candidateIds = candidateUsers.map((user) => user._id);
