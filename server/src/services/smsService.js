@@ -12,7 +12,12 @@ export function smsStatus() {
     return { configured: true, provider: 'mock', mode: 'development-mock' };
   }
   if (config.smsProvider === 'termii' && config.termii.apiKey) {
-    return { configured: true, provider: 'termii', mode: 'live' };
+    return {
+      configured: true,
+      provider: 'termii',
+      mode: 'live',
+      channel: config.termii.channel,
+    };
   }
   if (config.smsProvider === 'africastalking' && config.africastalking.apiKey && config.africastalking.username) {
     return { configured: true, provider: 'africastalking', mode: 'live' };
@@ -29,29 +34,58 @@ async function sendViaTermii({ phone, message }) {
     );
   }
 
-  const response = await fetch(`${config.termii.baseUrl}/api/sms/send`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      api_key: config.termii.apiKey,
-      to: phone.replace('+', ''),
-      from: config.termii.senderId,
-      sms: message,
-      type: 'plain',
-      channel: 'generic',
-    }),
-    signal: AbortSignal.timeout(15000),
-  }).catch(() => null);
+  const senderIds = [...new Set([config.termii.senderId, ...config.termii.sharedSenderIds].filter(Boolean))];
+  let lastFailure = null;
 
-  if (!response) {
-    throw new AppError('We could not reach the SMS provider. Please try again.', 502, 'SMS_DELIVERY_FAILED');
+  for (const senderId of senderIds) {
+    const response = await fetch(`${config.termii.baseUrl}/api/sms/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: config.termii.apiKey,
+        to: phone.replace('+', ''),
+        from: senderId,
+        sms: message,
+        type: 'plain',
+        channel: config.termii.channel,
+      }),
+      signal: AbortSignal.timeout(15000),
+    }).catch(() => null);
+
+    if (!response) {
+      throw new AppError('We could not reach the SMS provider. Please try again.', 502, 'SMS_DELIVERY_FAILED');
+    }
+
+    const body = await response.json().catch(() => ({}));
+    if (response.ok) return;
+
+    const providerMessage = String(body?.message || 'Unknown provider response');
+    lastFailure = { status: response.status, providerMessage };
+
+    if (response.status === 401 || /invalid api key/i.test(providerMessage)) {
+      console.error('[sms:termii] credentials rejected', response.status);
+      throw new AppError(
+        'The SMS service credentials could not be verified. Please try again later.',
+        502,
+        'SMS_PROVIDER_AUTH_FAILED'
+      );
+    }
+
+    // An unapproved sender ID is rejected before any message is queued or
+    // billed, so it is safe to try a shared sender enabled by Termii support.
+    if (/sender[_\s-]?id[_\s-]?not[_\s-]?approved/i.test(providerMessage)) {
+      continue;
+    }
+
+    break;
   }
 
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error('[sms:termii] delivery failed', response.status, body?.message || 'Unknown provider response');
-    throw new AppError('We could not send your verification code. Please try again shortly.', 502, 'SMS_DELIVERY_FAILED');
-  }
+  console.error(
+    '[sms:termii] delivery failed',
+    lastFailure?.status || 'unknown',
+    lastFailure?.providerMessage || 'No sender ID available'
+  );
+  throw new AppError('We could not send your verification code. Please try again shortly.', 502, 'SMS_DELIVERY_FAILED');
 }
 
 async function sendViaAfricasTalking({ phone, message }) {

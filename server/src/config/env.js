@@ -82,6 +82,11 @@ export const config = {
   termii: {
     apiKey: process.env.TERMII_API_KEY || '',
     senderId: process.env.TERMII_SENDER_ID || 'Ekora',
+    sharedSenderIds: (process.env.TERMII_SHARED_SENDER_IDS || 'N-Alert,Termii')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+    channel: process.env.TERMII_CHANNEL || 'dnd',
     baseUrl: process.env.TERMII_BASE_URL || 'https://api.ng.termii.com',
   },
   africastalking: {
