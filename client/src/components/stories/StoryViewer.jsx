@@ -173,7 +173,7 @@ function InsightsPanel({ open, loading, insights, story, onClose }) {
                         <div key={reply.id} className="rounded-2xl border border-ink/[0.06] bg-mist/60 p-3">
                           <div className="flex items-center gap-2">
                             <Avatar src={reply.author?.photo} name={reply.author?.firstName} size="xs" />
-                            <p className="text-[11px] font-bold text-ink">{reply.author?.firstName || 'EKORA member'}</p>
+                            <p className="text-[11px] font-bold text-ink">{reply.author?.firstName || 'EIM member'}</p>
                             <span className="ml-auto text-[9px] text-ink/30">{formatFromNow(reply.createdAt)}</span>
                           </div>
                           <p className="mt-2 text-xs leading-relaxed text-ink/65">{reply.text}</p>
@@ -524,7 +524,7 @@ export default function StoryViewer({ groups, initialGroupIndex = 0, onClose, on
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <p className="truncate text-xs font-bold text-white">
-                    {isOwner ? 'Your story' : currentGroup.owner?.firstName || 'EKORA member'}
+                    {isOwner ? 'Your story' : currentGroup.owner?.firstName || 'EIM member'}
                   </p>
                   {isOwner ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-gold-500/20 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-gold-200">

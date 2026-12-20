@@ -152,7 +152,7 @@ export function storyActorPayload(user) {
   const profile = user?.profile || {};
   return {
     id: String(user?._id || user?.id || ''),
-    firstName: profile.firstName || 'EKORA member',
+    firstName: profile.firstName || 'EIM member',
     lastInitial: profile.lastName ? String(profile.lastName).charAt(0).toUpperCase() : '',
     photo: approvedPhoto(profile),
     age: profile.age ?? ageFromDob(profile.dob),

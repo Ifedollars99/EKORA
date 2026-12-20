@@ -283,7 +283,7 @@ export default function NotificationsPage() {
       <div className="flex items-start gap-2.5 rounded-2xl bg-mist px-4 py-3">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-royal-600" />
         <p className="text-[10px] leading-relaxed text-ink/45">
-          Safety notices about your account, verification and reports are always delivered. EKORA will never ask for your
+          Safety notices about your account, verification and reports are always delivered. EIM will never ask for your
           OTP, password or card PIN through a notification.
         </p>
       </div>

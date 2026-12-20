@@ -341,7 +341,7 @@ export default function EditProfilePage() {
               icon={MapPin}
               eyebrow="Your everyday life"
               title="Where life happens"
-              description="Location helps EKORA bring nearby, compatible people into your discovery."
+              description="Location helps EIM bring nearby, compatible people into your discovery."
             />
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field label="State" htmlFor="state" error={errors.state?.message} required>

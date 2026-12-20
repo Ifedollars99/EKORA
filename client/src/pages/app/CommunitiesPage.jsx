@@ -88,7 +88,7 @@ function InvitationCard({ invitation, onAccept, onDecline, responding }) {
         <div className="mt-3 flex items-center gap-2 text-[10px] text-ink/40">
           <Avatar src={invitation.inviter?.photo} name={invitation.inviter?.firstName} size="xs" />
           <span>
-            Invited by <strong className="text-ink/60">{invitation.inviter?.firstName || 'an EKORA member'}</strong> ·{' '}
+            Invited by <strong className="text-ink/60">{invitation.inviter?.firstName || 'an EIM member'}</strong> ·{' '}
             {formatRelative(invitation.createdAt)}
           </span>
         </div>

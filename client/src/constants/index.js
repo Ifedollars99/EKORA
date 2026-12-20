@@ -294,7 +294,7 @@ export function communityRoleLabel(value, fallback = 'Member') {
 export const MEMBERSHIP_PLANS = {
   free: {
     key: 'free',
-    name: 'EKORA Free',
+    name: 'EIM Free',
     priceNgn: 0,
     interval: null,
     tagline: 'A meaningful start',
@@ -311,7 +311,7 @@ export const MEMBERSHIP_PLANS = {
   },
   gold: {
     key: 'gold',
-    name: 'EKORA Gold',
+    name: 'EIM Gold',
     priceNgn: 7500,
     interval: 'month',
     tagline: 'For the intentional dater',
@@ -329,11 +329,11 @@ export const MEMBERSHIP_PLANS = {
   },
   premium: {
     key: 'premium',
-    name: 'EKORA Premium',
+    name: 'EIM Premium',
     priceNgn: 15000,
     interval: 'month',
-    tagline: 'The complete EKORA experience',
-    description: 'The fullest expression of EKORA, for members who want every advantage.',
+    tagline: 'The complete EIM experience',
+    description: 'The fullest expression of EIM, for members who want every advantage.',
     features: [
       'Everything in Gold',
       'Unlimited messaging with matches',
@@ -371,7 +371,7 @@ export const NOTIFICATION_META = {
   moderation: { label: 'Account notice', icon: 'ShieldAlert', tone: 'warning' },
   community: { label: 'Community', icon: 'UsersRound', tone: 'gold' },
   streak: { label: 'Streak', icon: 'Flame', tone: 'gold' },
-  system: { label: 'EKORA', icon: 'Bell', tone: 'neutral' },
+  system: { label: 'EIM', icon: 'Bell', tone: 'neutral' },
 };
 
 export function labelFor(options, value, fallback = '—') {

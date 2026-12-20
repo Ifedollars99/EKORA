@@ -36,7 +36,7 @@ import { REPORT_REASONS, REPORT_STATUSES } from '../../constants';
 import { apiErrorMessage } from '../../utils/errors';
 import { formatDate, formatEmail, formatRelative } from '../../utils/format';
 
-const planNames = { free: 'EKORA Free', gold: 'EKORA Gold', premium: 'EKORA Premium' };
+const planNames = { free: 'EIM Free', gold: 'EIM Gold', premium: 'EIM Premium' };
 
 const reportReasonLabel = (value) => REPORT_REASONS.find((item) => item.value === value)?.label || value;
 const reportStatus = (value) => REPORT_STATUSES.find((item) => item.value === value) || REPORT_STATUSES[0];
@@ -399,7 +399,7 @@ export default function SettingsPage() {
                     icon={Flag}
                     tone="neutral"
                     title="No reports submitted"
-                    description="If you ever need to flag a profile, photo or message, the report option is available everywhere on EKORA."
+                    description="If you ever need to flag a profile, photo or message, the report option is available everywhere on EIM."
                     className="py-8"
                   />
                 </div>
@@ -513,7 +513,7 @@ export default function SettingsPage() {
           </section>
 
           <p className="px-2 text-center text-[9px] font-medium text-ink/25">
-            EKORA · Built for intentional connections in Nigeria
+            EIM · Built for intentional connections in Nigeria
           </p>
         </aside>
       </div>

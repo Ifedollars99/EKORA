@@ -100,7 +100,7 @@ export async function start() {
 
   await new Promise((resolve) => {
     httpServer.listen(config.port, () => {
-      console.log(`\n  EKORA API`);
+      console.log(`\n  EIM API`);
       console.log(`  Environment : ${config.env}`);
       console.log(`  API         : http://localhost:${config.port}/api`);
       console.log(`  Client      : ${config.clientOrigins.join(', ')}`);
@@ -125,7 +125,7 @@ export async function start() {
 export async function shutdown(signal, { exit = true } = {}) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`\n[server] ${signal} received. Shutting down EKORA API...`);
+  console.log(`\n[server] ${signal} received. Shutting down EIM API...`);
   try {
     io?.close();
     const closed = new Promise((resolve) => (httpServer ? httpServer.close(resolve) : resolve()));

@@ -206,7 +206,7 @@ export const COMMUNITY_STREAK_MILESTONES = Object.freeze([3, 7, 14, 30, 60, 100,
 export const MEMBERSHIP_PLANS = {
   free: {
     key: 'free',
-    name: 'EKORA Free',
+    name: 'EIM Free',
     priceNgn: 0,
     interval: null,
     tagline: 'A meaningful start',
@@ -221,7 +221,7 @@ export const MEMBERSHIP_PLANS = {
   },
   gold: {
     key: 'gold',
-    name: 'EKORA Gold',
+    name: 'EIM Gold',
     priceNgn: 7500,
     interval: 'month',
     tagline: 'For the intentional dater',
@@ -237,10 +237,10 @@ export const MEMBERSHIP_PLANS = {
   },
   premium: {
     key: 'premium',
-    name: 'EKORA Premium',
+    name: 'EIM Premium',
     priceNgn: 15000,
     interval: 'month',
-    tagline: 'The complete EKORA experience',
+    tagline: 'The complete EIM experience',
     features: [
       'Everything in Gold',
       'Unlimited messaging with matches',

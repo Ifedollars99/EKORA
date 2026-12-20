@@ -142,7 +142,7 @@ export const config = {
   demoEmail: (process.env.DEMO_EMAIL || 'demo@ekora.app').trim().toLowerCase(),
   socketPath: '/socket.io',
   coins: {
-    currencyName: process.env.COIN_CURRENCY_NAME || 'EKORA Coins',
+    currencyName: process.env.COIN_CURRENCY_NAME || 'EIM Coins',
     currencySymbol: process.env.COIN_CURRENCY_SYMBOL || '◈',
     shortName: process.env.COIN_SHORT_NAME || 'coins',
   },

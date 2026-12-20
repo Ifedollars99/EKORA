@@ -25,7 +25,7 @@ export const getPlans = asyncHandler(async (_req, res) => {
       plans,
       currency: 'NGN',
       paymentsEnabled: false,
-      note: 'EKORA membership payments will launch securely through Paystack. No payment is collected today.',
+      note: 'EIM membership payments will launch securely through Paystack. No payment is collected today.',
     },
   });
 });

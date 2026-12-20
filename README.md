@@ -1,6 +1,6 @@
-# EKORA
+# EKORA International Matchmaking (EIM)
 
-A complete dating and matchmaking platform for people who are serious about building a relationship. EKORA opens straight into a secure email-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, real conversations, and private interest-based communities.
+A complete international dating and matchmaking platform for people who are serious about building a relationship. EKORA International Matchmaking (EIM) opens straight into a secure email-first sign-in flow instead of a marketing page, then guides each member through a verified profile, thoughtful discovery, real conversations, and private interest-based communities.
 
 The application is a two-part JavaScript project:
 
@@ -28,7 +28,7 @@ The application is a two-part JavaScript project:
 
 ### Communities
 
-Communities are private, interest-based rooms inside EKORA. They are not a public social feed: discovery exposes only the metadata needed to find a circle, while chats, member lists, invitations, join requests and shared photos stay behind active membership.
+Communities are private, interest-based rooms inside EIM. They are not a public social feed: discovery exposes only the metadata needed to find a circle, while chats, member lists, invitations, join requests and shared photos stay behind active membership.
 
 - **Discovery hub** with search, category filters, public/private labels, featured circles, unread counts, and separate Discover, My communities and Invitations tabs.
 - **Community creation** with name, category, description, rules, interest tags, city/state, public or private visibility, avatar and cover uploads, validation and a live card preview.
@@ -77,7 +77,7 @@ Every community has its own independent daily streak. It is a shared reason for 
 
 ### Coins, gifts and community support
 
-Coins are EKORA's in-app gesture currency. Members can buy coin packs, keep a wallet balance, browse a gift shop, and send gifts to people and communities. The currency name, symbol and short name are configurable; gift names, icons, categories and prices come from the database, so administrators can change the catalogue without a deployment.
+Coins are EIM's in-app gesture currency. Members can buy coin packs, keep a wallet balance, browse a gift shop, and send gifts to people and communities. The currency name, symbol and short name are configurable; gift names, icons, categories and prices come from the database, so administrators can change the catalogue without a deployment.
 
 - **Coin wallet** with a live balance in the top bar, total purchased and spent totals, a full transaction ledger, and purchase history. Every credit and debit is a `CoinTransaction`; the wallet itself is never edited directly by a member.
 - **Coin packs** priced on the server in Naira. The client sends only a pack key. Coins, amount and currency are copied from the server-side package definition, so a manipulated request cannot change what is bought.
@@ -207,14 +207,14 @@ All server settings live in `server/.env`. Start from `server/.env.example`.
 | `SMTP_SECURE` | `true` when port is `465` | Use implicit TLS for SMTP |
 | `SMTP_USER` | blank | SMTP username or mailbox address (required for `smtp`) |
 | `SMTP_PASS` | blank | SMTP password or app password (required for `smtp`) |
-| `EMAIL_FROM` | `SMTP_USER` | Sender name and address, e.g. `EKORA <you@gmail.com>`. Must be a Brevo-verified sender when using Brevo |
+| `EMAIL_FROM` | `SMTP_USER` | Sender name and address, e.g. `EKORA International Matchmaking <you@gmail.com>`. Must be a Brevo-verified sender when using Brevo |
 | `SEED_ON_START` | `true` in the example | Seed demo data when the database is empty |
 | `AUTO_APPROVE_UPLOADS` | `true` in development | Skip manual photo review locally. Production defaults to review |
 | `ADMIN_EMAILS` | `admin@ekora.app` | Comma-separated administrator email addresses |
 | `DEMO_EMAIL` | `demo@ekora.app` | Demo member email used by the seed |
 | `UPLOAD_DIR` | `uploads` | Upload directory, relative to `server/` |
 | `ALLOW_PROD_SEED` | `false` | Required for a deliberate production reset |
-| `COIN_CURRENCY_NAME` | `EKORA Coins` | Display name of the in-app currency |
+| `COIN_CURRENCY_NAME` | `EIM Coins` | Display name of the in-app currency |
 | `COIN_CURRENCY_SYMBOL` | `◈` | Symbol shown beside coin balances |
 | `COIN_SHORT_NAME` | `coins` | Short plural used in labels |
 | `PAYSTACK_ENABLED` | `true` when a secret key exists | Master switch for coin purchases |
@@ -239,7 +239,7 @@ Client settings live in `client/.env` and are optional. By default the client ca
 ## Project structure
 
 ```text
-ekora/
+eim/
 |-- client/
 |   |-- src/
 |   |   |-- api/           Axios client and grouped endpoint helpers

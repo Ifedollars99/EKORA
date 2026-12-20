@@ -962,7 +962,7 @@ export default function MessagesPage() {
                               <span className="flex items-center justify-between gap-2">
                                 <span className="flex min-w-0 items-center gap-1.5">
                                   <span className="truncate text-[13px] font-bold text-ink">
-                                    {profile?.firstName || 'EKORA member'}
+                                    {profile?.firstName || 'EIM member'}
                                     {profile?.age ? (
                                       <span className="font-medium text-ink/35">, {profile.age}</span>
                                     ) : null}
@@ -1131,7 +1131,7 @@ export default function MessagesPage() {
                         ) : activeProfile?.lastActiveAt ? (
                           `Active ${formatRelative(activeProfile.lastActiveAt)}`
                         ) : (
-                          'Matched on EKORA'
+                          'Matched on EIM'
                         )}
                       </span>
                     </span>

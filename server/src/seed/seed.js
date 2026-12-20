@@ -890,7 +890,7 @@ async function seedGiftEconomy(accounts, communities, matches, admin) {
       { $set: { createdAt: sentAt, updatedAt: sentAt } }
     );
 
-    const senderName = senderAccount.profile?.firstName || 'An EKORA member';
+    const senderName = senderAccount.profile?.firstName || 'An EIM member';
     const giftText = `${catalogItem.icon} ${catalogItem.name}`;
     const readAt = definition.daysAgo >= 1 ? new Date(sentAt.getTime() + 2 * 60 * 60 * 1000) : null;
 
@@ -1075,7 +1075,7 @@ export async function runSeed({ force = false, silent = false } = {}) {
       actor: inviter._id,
       type: 'community',
       title: `Invitation to ${community.name}`,
-      body: invitation.message || 'You have been invited to join a private EKORA community.',
+      body: invitation.message || 'You have been invited to join a private EIM community.',
       link: '/communities?tab=invitations',
       readAt: null,
       createdAt: invitation.createdAt,
@@ -1182,7 +1182,7 @@ export async function runSeed({ force = false, silent = false } = {}) {
   };
 
   if (!silent) {
-    console.log('\n[seed] EKORA demo data ready.');
+    console.log('\n[seed] EIM demo data ready.');
     console.log(`[seed] Admin: ${config.adminEmails[0]}`);
     console.log(`[seed] Demo member: ${config.demoEmail} (Kemi, Gold member)`);
     console.log('[seed] Use the in-app development verification code when signing in.\n');

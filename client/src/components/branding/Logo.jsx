@@ -37,15 +37,16 @@ export default function Logo({ variant = 'dark', compact = false, className, mar
               isLight ? 'text-white' : 'text-ink'
             )}
           >
-            EKORA
+            EIM
           </span>
           <span
             className={cn(
-              'mt-1 block text-[8.5px] font-extrabold uppercase tracking-[0.34em]',
+              'mt-1 block text-[8px] font-extrabold uppercase leading-[1.35] tracking-[0.12em]',
               isLight ? 'text-gold-300' : 'text-gold-600'
             )}
           >
-            Intentional dating
+            <span className="block">EKORA International</span>
+            <span className="block">Matchmaking</span>
           </span>
         </span>
       ) : null}

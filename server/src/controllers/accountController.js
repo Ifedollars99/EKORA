@@ -99,12 +99,12 @@ export const deleteAccount = asyncHandler(async (req, res) => {
       createNotification({
         recipient: otherId,
         type: 'system',
-        title: 'A connection has left EKORA',
+        title: 'A connection has left EIM',
         body: 'One of your matches is no longer available on the platform.',
         link: '/messages',
       })
     )
   );
 
-  res.json({ success: true, message: 'Your EKORA account and personal data have been permanently deleted.' });
+  res.json({ success: true, message: 'Your EIM account and personal data have been permanently deleted.' });
 });

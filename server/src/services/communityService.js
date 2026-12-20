@@ -197,7 +197,7 @@ export function invitationPayload(invitation) {
     inviter: inviter?._id
       ? {
           id: String(inviter._id),
-          firstName: inviter.profile?.firstName || inviter.firstName || 'EKORA member',
+          firstName: inviter.profile?.firstName || inviter.firstName || 'EIM member',
           photo: inviter.profile?.photos?.find((photo) => photo.isPrimary)?.url ||
             inviter.profile?.photos?.[0]?.url ||
             null,
@@ -221,7 +221,7 @@ export function joinRequestPayload(request) {
     user: user?._id
       ? {
           id: String(user._id),
-          firstName: profile?.firstName || 'EKORA member',
+          firstName: profile?.firstName || 'EIM member',
           lastInitial: profile?.lastName ? profile.lastName.charAt(0).toUpperCase() : '',
           photo,
           city: profile?.city || '',
@@ -242,7 +242,7 @@ export function memberPayload(member, { viewerId = null, community = null } = {}
   return {
     id: String(document._id),
     userId: String(user?._id || document?.user),
-    firstName: profile?.firstName || 'EKORA member',
+    firstName: profile?.firstName || 'EIM member',
     lastInitial: profile?.lastName ? profile.lastName.charAt(0).toUpperCase() : '',
     fullName:
       viewerId && String(viewerId) === String(user?._id || document?.user)
@@ -276,7 +276,7 @@ export function messagePayload(message, communityId) {
     id: baseId,
     communityId: String(communityId || document.community),
     sender: sender?._id ? String(sender._id) : String(sender),
-    senderName: profile?.firstName || sender?.firstName || 'EKORA member',
+    senderName: profile?.firstName || sender?.firstName || 'EIM member',
     senderPhoto: profile?.photos?.find((item) => item.isPrimary)?.url || profile?.photos?.[0]?.url || null,
     type: document.type,
     text: document.hidden ? '' : document.text || '',

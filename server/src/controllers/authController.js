@@ -43,14 +43,14 @@ export const requestOtp = asyncHandler(async (req, res) => {
   const existingUser = await User.findOne({ email });
   if (purpose === 'register' && existingUser) {
     throw new AppError(
-      'An EKORA account already exists with this email. Sign in to continue.',
+      'An EIM account already exists with this email. Sign in to continue.',
       409,
       'ACCOUNT_EXISTS'
     );
   }
   if (purpose === 'login' && !existingUser) {
     throw new AppError(
-      'No EKORA account was found for this email. Create your profile to join.',
+      'No EIM account was found for this email. Create your profile to join.',
       404,
       'ACCOUNT_NOT_FOUND'
     );
@@ -180,7 +180,7 @@ export const verifyOtp = asyncHandler(async (req, res) => {
     }
     return res.status(200).json({
       success: true,
-      message: 'Email verified. Now let’s build your profile.',
+      message: 'Code verified. Now let’s build your profile.',
       data: {
         email,
         verified: true,
@@ -196,15 +196,15 @@ export const verifyOtp = asyncHandler(async (req, res) => {
 
   const profile = user.profile ? await Profile.findById(user.profile) : null;
   if (profile?.dob && calculateAge(profile.dob) < 18) {
-    throw new AppError('You must be at least 18 years old to use EKORA.', 403, 'UNDERAGE', {
-      dob: 'EKORA is strictly for adults aged 18 and above.',
+    throw new AppError('You must be at least 18 years old to use EIM.', 403, 'UNDERAGE', {
+      dob: 'EIM is strictly for adults aged 18 and above.',
     });
   }
 
   if (!user.onboardingComplete) {
     return res.status(200).json({
       success: true,
-      message: 'Email verified. Complete your profile to continue.',
+      message: 'Code verified. Complete your profile to continue.',
       data: {
         email,
         verified: true,
@@ -313,7 +313,7 @@ export const registerProfile = asyncHandler(async (req, res) => {
     await createNotification({
       recipient: user._id,
       type: 'system',
-      title: 'Welcome to EKORA',
+      title: 'Welcome to EIM',
       body: 'Your profile is live. Discover intentional connections selected around your preferences.',
       link: '/discover',
     });
@@ -321,7 +321,7 @@ export const registerProfile = asyncHandler(async (req, res) => {
     const accessToken = signAccessToken(user);
     return res.status(201).json({
       success: true,
-      message: 'Your EKORA profile is ready. Welcome to something real.',
+      message: 'Your EIM profile is ready. Welcome to something real.',
       data: {
         accessToken,
         user: serializeSelf(user, profile),

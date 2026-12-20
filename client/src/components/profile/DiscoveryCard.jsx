@@ -7,7 +7,7 @@ import { PlanBadge, VerifiedBadge } from '../ui/Badge';
 export default function DiscoveryCard({ profile, onOpen, interactive = true, className }) {
   if (!profile) return null;
   const photo = profile.photo || profile.photos?.[0]?.url;
-  const name = profile.firstName || 'EKORA member';
+  const name = profile.firstName || 'EIM member';
   const location = [profile.city, profile.state].filter(Boolean).join(', ');
   const compatibility = profile.compatibility;
   const score = compatibility?.score;

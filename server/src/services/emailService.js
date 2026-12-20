@@ -7,7 +7,7 @@ import { AppError } from '../utils/AppError.js';
  * 443, which works on Render's free tier) or SMTP (for example a Gmail app
  * password, or a relay on paid infrastructure). Development defaults to a mock
  * transport that logs the code instead of sending mail and costs nothing.
- * EKORA never returns an OTP "sent" response when delivery is not configured.
+ * EIM never returns an OTP "sent" response when delivery is not configured.
  */
 
 export function emailStatus() {
@@ -46,7 +46,7 @@ function getTransporter() {
   return transporter;
 }
 
-function parseSender(from, fallbackName = 'EKORA') {
+function parseSender(from, fallbackName = 'EKORA International Matchmaking') {
   const raw = String(from || '').trim();
   const match = raw.match(/^(.*?)\s*<([^<>]+)>$/);
   if (match) {
@@ -82,8 +82,8 @@ function compactError(error) {
 function buildOtpHtml({ code, purpose }) {
   const intro =
     purpose === 'login'
-      ? 'Use this code to sign in to your EKORA account.'
-      : 'Use this code to verify your email address and start building your EKORA profile.';
+      ? 'Use this code to sign in to your EIM account.'
+      : 'Use this code to verify your email address and start building your EIM profile.';
 
   return `<!doctype html>
 <html lang="en">
@@ -91,7 +91,7 @@ function buildOtpHtml({ code, purpose }) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:18px;padding:32px;">
       <tr>
         <td>
-          <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#a67c1a;">EKORA</p>
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#a67c1a;">EKORA International Matchmaking</p>
           <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;">Your verification code</h1>
           <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#5c574f;">${intro}</p>
           <p style="margin:0 0 20px;font-size:34px;font-weight:700;letter-spacing:0.28em;color:#1c1a17;">${code}</p>
@@ -183,12 +183,12 @@ export async function sendOtpEmail({ email, code, purpose }) {
 
   const subject =
     purpose === 'login'
-      ? `${code} is your EKORA sign-in code`
-      : `${code} is your EKORA verification code`;
+      ? `${code} is your EIM sign-in code`
+      : `${code} is your EIM verification code`;
   const intro =
     purpose === 'login'
-      ? 'Use this code to sign in to your EKORA account.'
-      : 'Use this code to verify your email address and start building your EKORA profile.';
+      ? 'Use this code to sign in to your EIM account.'
+      : 'Use this code to verify your email address and start building your EIM profile.';
   const text = [
     intro,
     '',

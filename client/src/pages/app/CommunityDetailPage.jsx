@@ -425,7 +425,7 @@ export default function CommunityDetailPage() {
           icon={ShieldOff}
           onClick={() => navigate('/guidelines')}
         >
-          EKORA safety guidelines
+          EIM safety guidelines
         </DropdownItem>
         {!owner ? (
           <DropdownItem icon={ArrowLeft} tone="danger" onClick={() => setLeaveOpen(true)}>
@@ -644,7 +644,7 @@ export default function CommunityDetailPage() {
               <div className="space-y-3 px-5 py-5">
                 {community.isBanned ? (
                   <div className="rounded-2xl bg-red-50 px-4 py-3 text-[11px] leading-relaxed text-red-700">
-                    You are not able to join this community. Contact EKORA support if you believe this is a mistake.
+                    You are not able to join this community. Contact EIM support if you believe this is a mistake.
                   </div>
                 ) : community.invitation ? (
                   <>
@@ -1008,7 +1008,7 @@ export default function CommunityDetailPage() {
                           <RoleBadge role={member.role} size="sm" />
                         </span>
                         <span className="mt-1 block truncate text-[10px] text-ink/40">
-                          {[member.city, member.state].filter(Boolean).join(', ') || 'EKORA member'}
+                          {[member.city, member.state].filter(Boolean).join(', ') || 'EIM member'}
                           {member.occupation ? ` · ${member.occupation}` : ''}
                         </span>
                         <span className="mt-2 flex items-center justify-between gap-2 text-[9px] font-semibold text-ink/30">
@@ -1093,7 +1093,7 @@ export default function CommunityDetailPage() {
                   </div>
                   <p className="mt-4 whitespace-pre-line text-[13px] leading-relaxed text-ink/60">
                     {community.rules ||
-                      'The community team has not added extra rules. The EKORA safety guidelines still apply to every conversation and photo shared here.'}
+                      'The community team has not added extra rules. The EIM safety guidelines still apply to every conversation and photo shared here.'}
                   </p>
                 </section>
 
@@ -1169,7 +1169,7 @@ export default function CommunityDetailPage() {
                     <Info size={11} /> Need help?
                   </p>
                   <p className="mt-2 text-[11px] leading-relaxed text-ink/50">
-                    If something in this community feels unsafe, speak to a moderator or review the EKORA safety
+                    If something in this community feels unsafe, speak to a moderator or review the EIM safety
                     guidelines.
                   </p>
                   <Button
@@ -1179,7 +1179,7 @@ export default function CommunityDetailPage() {
                     icon={ShieldCheck}
                     onClick={() => navigate('/guidelines')}
                   >
-                    Read EKORA guidelines
+                    Read EIM guidelines
                   </Button>
                 </section>
               </aside>

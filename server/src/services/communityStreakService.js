@@ -290,7 +290,7 @@ export async function getCommunityStreakSummary(communityOrId, viewerId = null, 
     const profile = profileMap.get(entry.userId);
     return {
       userId: entry.userId,
-      firstName: profile?.firstName || 'EKORA member',
+      firstName: profile?.firstName || 'EIM member',
       lastInitial: profile?.lastName ? profile.lastName.charAt(0).toUpperCase() : '',
       photo: profilePhoto(profile),
       count: entry.count,

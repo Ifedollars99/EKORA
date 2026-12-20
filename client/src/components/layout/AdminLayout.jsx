@@ -80,7 +80,7 @@ export default function AdminLayout() {
           <div className="flex items-center gap-2.5">
             <Avatar name="Admin" size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-white">EKORA Administrator</p>
+              <p className="truncate text-xs font-bold text-white">EIM Administrator</p>
               <p className="truncate text-[10px] text-white/35">{user?.email}</p>
             </div>
             <button
@@ -99,12 +99,12 @@ export default function AdminLayout() {
         <header className="sticky top-0 z-30 border-b border-ink/[0.06] bg-white/90 backdrop-blur-xl">
           <div className="mx-auto flex min-h-[66px] max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
-              <Link to="/admin" className="lg:hidden" aria-label="EKORA admin home">
+              <Link to="/admin" className="lg:hidden" aria-label="EIM admin home">
                 <Logo compact markClassName="h-9 w-9 rounded-xl" />
               </Link>
               <div className="min-w-0">
                 <p className="hidden text-[9px] font-bold uppercase tracking-[0.22em] text-ink/30 sm:block">
-                  EKORA Trust & Safety
+                  EIM Trust & Safety
                 </p>
                 <h1 className="truncate font-display text-lg font-semibold text-ink sm:text-xl">{title}</h1>
               </div>

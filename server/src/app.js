@@ -55,7 +55,7 @@ const corsOptions = {
     if (!origin || !config.isProduction || config.clientOrigins.includes(origin)) {
       return callback(null, true);
     }
-    const error = new Error('Origin not allowed by EKORA CORS policy.');
+    const error = new Error('Origin not allowed by EIM CORS policy.');
     error.statusCode = 403;
     error.code = 'ORIGIN_NOT_ALLOWED';
     return callback(error);
@@ -116,7 +116,7 @@ app.get('/api/health', (_req, res) => {
     success: true,
     data: {
       status: 'ok',
-      service: 'EKORA API',
+      service: 'EIM API',
       environment: config.env,
       db: dbState,
       email: emailStatus(),
@@ -129,7 +129,7 @@ app.get('/api/health', (_req, res) => {
 app.get('/api', (_req, res) => {
   res.json({
     success: true,
-    message: 'EKORA API',
+    message: 'EIM API',
     version: '1.0.0',
   });
 });

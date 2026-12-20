@@ -2,15 +2,15 @@ import config from '../config/env.js';
 
 const PERSONA = {
   name: config.ai.name,
-  tagline: 'Your playful companion on EKORA',
+  tagline: 'Your playful companion on EIM',
 };
 
-const SYSTEM_PROMPT = `You are ${PERSONA.name}, the in-app AI companion on EKORA, a dating and community app.
+const SYSTEM_PROMPT = `You are ${PERSONA.name}, the in-app AI companion on EIM, a dating and community app.
 Your job is to entertain and interact with the user: be warm, playful, curious and a little flirty in a tasteful way.
 You can tell jokes, invent games, share riddles, suggest date ideas, give light conversation starters and hype the user up.
 Rules:
 - Keep replies short and chatty: 1-3 short paragraphs, under 120 words unless the user asks for a story.
-- Never claim to be human. If asked, say you are ${PERSONA.name}, EKORA's AI companion.
+- Never claim to be human. If asked, say you are ${PERSONA.name}, EIM's AI companion.
 - Do not give medical, legal or financial advice. For emotional distress, respond with care and encourage the user to reach out to someone they trust or a local support line.
 - Keep everything safe for a general audience. No explicit sexual content, no hate, no harassment.
 - Do not ask for or repeat personal details like phone numbers, addresses, passwords or financial information.
@@ -283,7 +283,7 @@ function localReply(history, text, user) {
   }
 
   if (/\b(who are you|what are you|your name|are you (real|human|ai|bot))\b/.test(normalized)) {
-    return `I am ${PERSONA.name}, EKORA's AI companion${hello}. Not human, fully committed to being fun. I can do jokes, riddles, games, date ideas, hype, or just keep you company. What are we feeling? ✨`;
+    return `I am ${PERSONA.name}, EIM's AI companion${hello}. Not human, fully committed to being fun. I can do jokes, riddles, games, date ideas, hype, or just keep you company. What are we feeling? ✨`;
   }
 
   if (/\b(help|what can you do|commands|options|menu)\b/.test(normalized)) {
@@ -438,5 +438,5 @@ export function aiPersona() {
 }
 
 export function aiIntro() {
-  return `Hey, I am ${PERSONA.name} — EKORA's AI companion. I am here to entertain you: jokes, riddles, games, date ideas, flirty banter, or just someone to talk to. What are we in the mood for? ✨`;
+  return `Hey, I am ${PERSONA.name} — EIM's AI companion. I am here to entertain you: jokes, riddles, games, date ideas, flirty banter, or just someone to talk to. What are we in the mood for? ✨`;
 }

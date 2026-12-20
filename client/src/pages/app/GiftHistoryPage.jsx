@@ -184,7 +184,7 @@ export default function GiftHistoryPage() {
       )}
 
       <p className="rounded-2xl border border-ink/[0.06] bg-white px-4 py-3 text-[10px] leading-relaxed text-ink/40">
-        Gift prices are set by the EKORA team and stored in the catalogue. Your wallet and gift ledger are kept on the
+        Gift prices are set by the EIM team and stored in the catalogue. Your wallet and gift ledger are kept on the
         server; a gift can only be sent once per request, even if the button is tapped twice.
       </p>
     </div>

@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
             Today at a glance
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/50">
-            Community health, growth and the moderation work that keeps EKORA trustworthy.
+            Community health, growth and the moderation work that keeps EIM trustworthy.
             {updatedAt ? (
               <span className="ml-1 text-[11px] text-ink/35">Updated {formatTime(updatedAt)}.</span>
             ) : null}

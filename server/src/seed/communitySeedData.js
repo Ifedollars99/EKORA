@@ -1,4 +1,4 @@
-// Demo communities for EKORA. These are private interest spaces, not a public
+// Demo communities for EIM. These are private interest spaces, not a public
 // feed: every seeded message belongs to one community and is only visible to
 // its members.
 export const SEED_COMMUNITIES = [

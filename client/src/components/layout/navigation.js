@@ -38,7 +38,7 @@ export const pageTitles = [
 ];
 
 export function titleForPath(pathname) {
-  return pageTitles.find((item) => pathname === item.match || pathname.startsWith(`${item.match}/`))?.title || 'EKORA';
+  return pageTitles.find((item) => pathname === item.match || pathname.startsWith(`${item.match}/`))?.title || 'EIM';
 }
 
 export function isSectionActive(item, pathname) {

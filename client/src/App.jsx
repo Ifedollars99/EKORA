@@ -50,7 +50,7 @@ function ScrollToTop() {
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
-  if (loading) return <PageLoader label="Opening EKORA" />;
+  if (loading) return <PageLoader label="Opening EIM" />;
   if (!user) return <Navigate to="/auth" replace />;
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
   if (!user.onboardingComplete) return <Navigate to="/onboarding" replace />;
@@ -75,7 +75,7 @@ function OnboardingGate() {
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<PageLoader label="Loading EKORA" />}>
+    <Suspense fallback={<PageLoader label="Loading EIM" />}>
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route

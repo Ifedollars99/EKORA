@@ -83,7 +83,7 @@ async function applyUserStatus({ target, status, reason = '', durationDays = 7, 
           : 'Your account has been restored',
     body:
       status === 'active'
-        ? 'Your EKORA account has been restored. Please continue to follow our community guidelines.'
+        ? 'Your EIM account has been restored. Please continue to follow our community guidelines.'
         : target.statusReason,
     link: '/guidelines',
   });
@@ -331,7 +331,7 @@ export const updateVerification = asyncHandler(async (req, res) => {
     title: status === 'verified' ? 'Your profile is verified' : 'Verification status updated',
     body:
       status === 'verified'
-        ? 'The verified badge is now visible on your profile. Thank you for helping EKORA stay trustworthy.'
+        ? 'The verified badge is now visible on your profile. Thank you for helping EIM stay trustworthy.'
         : `Your verification status is now ${status}. Contact support if you have questions.`,
     link: '/profile',
   });
@@ -347,11 +347,11 @@ export const updateUserPlan = asyncHandler(async (req, res) => {
   await createNotification({
     recipient: user._id,
     type: 'system',
-    title: plan === 'free' ? 'Membership updated' : `You’re now on ${plan === 'gold' ? 'EKORA Gold' : 'EKORA Premium'}`,
+    title: plan === 'free' ? 'Membership updated' : `You’re now on ${plan === 'gold' ? 'EIM Gold' : 'EIM Premium'}`,
     body:
       plan === 'free'
-        ? 'Your membership has returned to EKORA Free.'
-        : 'Your new membership benefits are active now. Enjoy a more intentional EKORA experience.',
+        ? 'Your membership has returned to EIM Free.'
+        : 'Your new membership benefits are active now. Enjoy a more intentional EIM experience.',
     link: '/membership',
   });
   res.json({ success: true, message: 'Membership updated.', data: { membership: user.membership } });
@@ -553,7 +553,7 @@ export const reviewPhoto = asyncHandler(async (req, res) => {
       recipient: profile.user,
       type: 'verification',
       title: 'Your photo was approved',
-      body: 'Your profile photograph is now visible to the EKORA community.',
+      body: 'Your profile photograph is now visible to the EIM community.',
       link: '/profile',
     });
   } else {

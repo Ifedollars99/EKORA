@@ -14,8 +14,8 @@ const particles = Array.from({ length: 14 }).map((_, index) => ({
 }));
 
 function personName(person) {
-  if (!person) return 'An EKORA member';
-  return `${person.firstName || 'EKORA member'}${person.lastInitial ? ` ${person.lastInitial}.` : ''}`;
+  if (!person) return 'An EIM member';
+  return `${person.firstName || 'EIM member'}${person.lastInitial ? ` ${person.lastInitial}.` : ''}`;
 }
 
 export default function GiftCelebration() {

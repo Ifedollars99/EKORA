@@ -112,7 +112,7 @@ export default function VerifyPage() {
       }
       sessionStorage.removeItem(PENDING_AUTH_KEY);
       login(data.accessToken, data.user);
-      toast.success(response.message || 'Welcome back to EKORA.');
+      toast.success(response.message || 'Welcome back to EIM.');
       navigate(data.user?.role === 'admin' ? '/admin' : '/discover', { replace: true });
     } catch (requestError) {
       const codeName = apiErrorCode(requestError);
@@ -292,7 +292,7 @@ export default function VerifyPage() {
         <div className="mt-8 flex items-start gap-2.5 rounded-2xl bg-mist px-4 py-3.5">
           <ShieldCheck size={16} className="mt-0.5 shrink-0 text-royal-600" />
           <p className="text-[11px] leading-relaxed text-ink/50">
-            EKORA will never ask for this code outside this screen. Never share it with anyone.
+            EIM will never ask for this code outside this screen. Never share it with anyone.
           </p>
         </div>
       </div>

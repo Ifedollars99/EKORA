@@ -241,7 +241,7 @@ export default function StoriesTray({ className, hideHeader = false, initialStor
               {(tray.groups || []).map((group, index) => (
                 <StoryTile
                   key={group.owner?.id || index}
-                  label={group.owner?.firstName || 'EKORA member'}
+                  label={group.owner?.firstName || 'EIM member'}
                   sublabel={
                     group.hasUnseen
                       ? `${group.stories.length} new`

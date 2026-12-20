@@ -114,7 +114,7 @@ export default function MembershipPage() {
       <PageHeader
         eyebrow="Intentional, not exclusive"
         title="Membership"
-        description="EKORA works beautifully on Free. Gold and Premium add more visibility and flexibility for members who want to go further."
+        description="EIM works beautifully on Free. Gold and Premium add more visibility and flexibility for members who want to go further."
         actions={
           <Button variant="outline" icon={ShieldCheck} onClick={() => navigate('/guidelines')}>
             Safety is always free
@@ -283,7 +283,7 @@ export default function MembershipPage() {
                   onClick={() => joinLaunchList(planKey)}
                   className="w-full"
                 >
-                  Join {plan.name.replace('EKORA ', '')} launch list
+                  Join {plan.name.replace('EIM ', '')} launch list
                 </Button>
               );
             }
@@ -435,7 +435,7 @@ export default function MembershipPage() {
           <div>
             <p className="text-[12px] font-bold text-ink">We’ll tell you before payments open.</p>
             <p className="mt-0.5 text-[10px] leading-relaxed text-ink/40">
-              Launch-list members get a notification in EKORA. No card is stored, and nothing is charged today.
+              Launch-list members get a notification in EIM. No card is stored, and nothing is charged today.
             </p>
           </div>
         </div>

@@ -34,11 +34,11 @@ export default function TopBar({ isHidden = false }) {
     >
       <div className="mx-auto flex h-[66px] w-full max-w-[1300px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <Link to="/discover" className="lg:hidden" aria-label="EKORA home">
+          <Link to="/discover" className="lg:hidden" aria-label="EIM home">
             <Logo compact markClassName="h-9 w-9 rounded-xl" />
           </Link>
           <div className="hidden min-w-0 lg:block">
-            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-ink/30">EKORA</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-ink/30">EIM</p>
             <h1 className="truncate font-display text-lg font-semibold text-ink">{title}</h1>
           </div>
           <span className="truncate font-display text-lg font-semibold text-ink lg:hidden">{title}</span>

@@ -263,7 +263,7 @@ export default function LikesPage() {
                 <div className="space-y-2 p-3">
                   <div className="flex items-center justify-between gap-2 px-1">
                     <p className="truncate text-[10px] font-semibold text-ink/45">
-                      {profile.occupation || 'EKORA member'}
+                      {profile.occupation || 'EIM member'}
                     </p>
                     {alreadyLiked ? (
                       <span className="inline-flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-emerald-700">

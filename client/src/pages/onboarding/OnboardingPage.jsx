@@ -123,7 +123,7 @@ const steps = [
     key: 'preferences',
     short: 'Preferences',
     title: 'Who you’d like to meet',
-    subtitle: 'A little guidance helps EKORA bring more of the right people your way.',
+    subtitle: 'A little guidance helps EIM bring more of the right people your way.',
     icon: Sparkles,
   },
 ];
@@ -245,7 +245,7 @@ export default function OnboardingPage() {
       if (data.lastName.trim().length < 2) next.lastName = 'Enter your last name.';
       if (!data.dob) next.dob = 'Choose your date of birth.';
       else if (age === null) next.dob = 'Enter a valid date of birth.';
-      else if (age < 18) next.dob = 'You must be at least 18 to join EKORA.';
+      else if (age < 18) next.dob = 'You must be at least 18 to join EIM.';
       else if (age > 100) next.dob = 'Enter a valid date of birth.';
       if (!data.gender) next.gender = 'Choose the option that describes you.';
     }
@@ -404,7 +404,7 @@ export default function OnboardingPage() {
       sessionStorage.removeItem('ekora_registration_email');
       photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
       login(accessToken, user);
-      toast.success(response.message || 'Your EKORA profile is ready.');
+      toast.success(response.message || 'Your EIM profile is ready.');
       navigate('/discover', { replace: true });
     } catch (error) {
       const code = apiErrorCode(error);
@@ -613,7 +613,7 @@ export default function OnboardingPage() {
                                 </div>
                               ) : (
                                 <div className="flex items-center gap-2 rounded-2xl bg-mist px-3.5 py-2.5 text-xs text-ink/40">
-                                  <ShieldCheck size={15} /> EKORA is strictly 18+
+                                  <ShieldCheck size={15} /> EIM is strictly 18+
                                 </div>
                               )}
                             </div>

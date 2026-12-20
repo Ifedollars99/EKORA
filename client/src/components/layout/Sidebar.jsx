@@ -24,13 +24,13 @@ export default function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[268px] flex-col border-r border-ink/[0.06] bg-white lg:flex">
       <div className="px-6 pb-4 pt-6">
-        <Link to="/discover" aria-label="EKORA home">
+        <Link to="/discover" aria-label="EIM home">
           <Logo />
         </Link>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-2">
-        <p className="px-3 pb-2 text-[9px] font-bold uppercase tracking-[0.22em] text-ink/30">Your EKORA</p>
+        <p className="px-3 pb-2 text-[9px] font-bold uppercase tracking-[0.22em] text-ink/30">Your EIM</p>
         <div className="space-y-1">
           {memberNav.map((item) => {
             const Icon = item.icon;
@@ -77,7 +77,7 @@ export default function Sidebar() {
             </span>
           </div>
           <p className="mt-3 font-display text-lg font-semibold leading-snug">
-            {plan === 'free' ? 'Go further with EKORA Gold' : 'Your membership is active'}
+            {plan === 'free' ? 'Go further with EIM Gold' : 'Your membership is active'}
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-white/50">
             {plan === 'free'

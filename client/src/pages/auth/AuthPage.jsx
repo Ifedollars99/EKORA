@@ -14,7 +14,7 @@ import { cn } from '../../utils/cn';
 
 const modes = [
   { value: 'login', label: 'Sign in' },
-  { value: 'register', label: 'Join EKORA' },
+  { value: 'register', label: 'Join EIM' },
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -74,10 +74,10 @@ export default function AuthPage() {
       const code = apiErrorCode(error);
       if (code === 'ACCOUNT_EXISTS' && mode === 'register') {
         setMode('login');
-        toast.error('That email already has an EKORA account. Sign in instead.');
+        toast.error('That email already has an EIM account. Sign in instead.');
       } else if (code === 'ACCOUNT_NOT_FOUND' && mode === 'login') {
         setMode('register');
-        toast('That email is new to EKORA. Create your profile to join.', { icon: '✨' });
+        toast('That email is new to EIM. Create your profile to join.', { icon: '✨' });
       } else {
         toast.error(apiErrorMessage(error));
       }
@@ -105,7 +105,7 @@ export default function AuthPage() {
           <p className="mt-3 text-sm leading-relaxed text-ink/50">
             {isRegister
               ? 'Create a thoughtful profile, meet verified people, and take your time.'
-              : 'Sign in with the email address linked to your EKORA profile.'}
+              : 'Sign in with the email address linked to your EIM profile.'}
           </p>
         </div>
 
@@ -118,7 +118,7 @@ export default function AuthPage() {
               Adults only · 18+ · Not for kids
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-gold-900/60">
-              EKORA is a dating community for adults. If you are under 18, this space is not for you.
+              EIM is a dating community for adults. If you are under 18, this space is not for you.
             </p>
           </div>
         </div>
@@ -165,7 +165,7 @@ export default function AuthPage() {
 
           <p className="text-center text-[11px] leading-relaxed text-ink/35">
             By continuing, you confirm you are at least 18 years old.{' '}
-            <span className="font-bold text-ink/55">EKORA is not for kids.</span> You agree to EKORA’s
+            <span className="font-bold text-ink/55">EIM is not for kids.</span> You agree to EIM’s
             community standards. Your email address is never shown publicly.
           </p>
         </form>
@@ -225,7 +225,7 @@ export default function AuthPage() {
         </div>
 
         <p className="mt-5 text-center text-[11px] text-ink/40">
-          {isRegister ? 'Already have an account?' : 'New to EKORA?'}{' '}
+          {isRegister ? 'Already have an account?' : 'New to EIM?'}{' '}
           <button
             type="button"
             onClick={() => setMode(isRegister ? 'login' : 'register')}

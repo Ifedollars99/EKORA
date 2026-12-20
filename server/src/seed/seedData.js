@@ -1,4 +1,4 @@
-// Curated development profiles for EKORA. Names, bios and
+// Curated development profiles for EIM. Names, bios and
 // preferences are fictional; portrait photographs are licensed free-to-use
 // images from Pexels contributors based in Nigeria (see README credits).
 
@@ -1067,7 +1067,7 @@ export const NOTIFICATION_SEED = [
   {
     to: 'kemi',
     type: 'system',
-    title: 'Welcome to EKORA',
+    title: 'Welcome to EIM',
     body: 'Your profile is live. Discover intentional connections selected around your preferences.',
     link: '/discover',
     read: true,

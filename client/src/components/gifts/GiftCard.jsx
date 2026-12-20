@@ -5,8 +5,8 @@ import { formatRelative } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
 function personName(person) {
-  if (!person) return 'An EKORA member';
-  return `${person.firstName || 'EKORA member'}${person.lastInitial ? ` ${person.lastInitial}.` : ''}`;
+  if (!person) return 'An EIM member';
+  return `${person.firstName || 'EIM member'}${person.lastInitial ? ` ${person.lastInitial}.` : ''}`;
 }
 
 function targetFor(gift) {

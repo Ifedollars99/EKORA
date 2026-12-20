@@ -42,7 +42,7 @@ function sublineFor(option) {
   if (option.recipientType === 'friend' && option.sharedCommunities?.length) {
     return option.sharedCommunities.map((item) => item.name).slice(0, 2).join(' · ');
   }
-  return [option.city, option.state].filter(Boolean).join(', ') || 'EKORA member';
+  return [option.city, option.state].filter(Boolean).join(', ') || 'EIM member';
 }
 
 function optionKey(option) {

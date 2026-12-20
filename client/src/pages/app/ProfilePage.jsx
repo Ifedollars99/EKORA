@@ -50,7 +50,7 @@ import { apiErrorMessage } from '../../utils/errors';
 import { formatDate, memberSince } from '../../utils/format';
 import { cn } from '../../utils/cn';
 
-const planNames = { free: 'EKORA Free', gold: 'EKORA Gold', premium: 'EKORA Premium' };
+const planNames = { free: 'EIM Free', gold: 'EIM Gold', premium: 'EIM Premium' };
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -129,7 +129,7 @@ export default function ProfilePage() {
   if (loading && !profile) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Your corner of EKORA" title="My profile" description="Loading your profile…" />
+        <PageHeader eyebrow="Your corner of EIM" title="My profile" description="Loading your profile…" />
         <div className="overflow-hidden rounded-[32px] bg-white shadow-card">
           <div className="grid lg:grid-cols-[320px_1fr]">
             <Skeleton className="aspect-[4/5] rounded-none" />
@@ -156,7 +156,7 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Your corner of EKORA" title="My profile" />
+        <PageHeader eyebrow="Your corner of EIM" title="My profile" />
         <div className="card p-10 text-center">
           <p className="font-display text-2xl font-semibold text-ink">We couldn’t load your profile</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-ink/50">
@@ -183,7 +183,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Your corner of EKORA"
+        eyebrow="Your corner of EIM"
         title="My profile"
         description="This is how you show up. Keep it honest, current and unmistakably you — then let the right people find you."
         actions={
@@ -237,7 +237,7 @@ export default function ProfilePage() {
             <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-gold-400/10 blur-3xl" />
             <div className="relative">
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-gold-300">
-                <Sparkles size={12} /> {profile.isOnline ? 'Active on EKORA now' : 'Your EKORA profile'}
+                <Sparkles size={12} /> {profile.isOnline ? 'Active on EIM now' : 'Your EIM profile'}
               </p>
               <h1 className="mt-3 hidden font-display text-4xl font-semibold leading-tight tracking-tight lg:block xl:text-5xl">
                 {fullName}
@@ -462,7 +462,7 @@ export default function ProfilePage() {
                   {verification === 'verified'
                     ? 'Your verified badge is visible on your profile. It signals that our team has reviewed your account.'
                     : verification === 'pending'
-                      ? 'Our safety team is reviewing your verification request. You can keep using EKORA while you wait.'
+                      ? 'Our safety team is reviewing your verification request. You can keep using EIM while you wait.'
                       : 'Request a review of your profile to show others that you are serious about a genuine connection.'}
                 </p>
                 {verification === 'unverified' ? (

@@ -25,7 +25,7 @@ function personFromUser(user) {
   const profile = user.profile;
   return {
     id: String(user._id),
-    firstName: profile?.firstName || 'EKORA member',
+    firstName: profile?.firstName || 'EIM member',
     lastInitial: profile?.lastName ? profile.lastName.charAt(0).toUpperCase() : '',
     photo: firstPhoto(profile),
     city: profile?.city || '',
@@ -134,7 +134,7 @@ function matchSummaryFor(user, match) {
     recipientType: 'match',
     userId: String(other._id),
     matchId: String(match._id),
-    firstName: other.profile.firstName || 'EKORA member',
+    firstName: other.profile.firstName || 'EIM member',
     lastInitial: other.profile.lastName ? other.profile.lastName.charAt(0).toUpperCase() : '',
     photo: firstPhoto(other.profile),
     city: other.profile.city || '',
@@ -212,7 +212,7 @@ export async function getGiftRecipientOptions(userId, { q = '' } = {}) {
     const existing = friendMap.get(id) || {
       recipientType: 'friend',
       userId: id,
-      firstName: user.profile.firstName || 'EKORA member',
+      firstName: user.profile.firstName || 'EIM member',
       lastInitial: user.profile.lastName ? user.profile.lastName.charAt(0).toUpperCase() : '',
       photo: firstPhoto(user.profile),
       city: user.profile.city || '',
@@ -245,7 +245,7 @@ export async function getGiftRecipientOptions(userId, { q = '' } = {}) {
       recipientType: 'community_admin',
       userId: String(user._id),
       communityId: membership.community ? String(membership.community._id) : null,
-      firstName: user.profile.firstName || 'EKORA member',
+      firstName: user.profile.firstName || 'EIM member',
       lastInitial: user.profile.lastName ? user.profile.lastName.charAt(0).toUpperCase() : '',
       photo: firstPhoto(user.profile),
       city: user.profile.city || '',
@@ -486,7 +486,7 @@ export async function sendGift({
   }
 
   const populated = await Gift.findById(sentGift._id).populate(giftPopulate);
-  const senderName = sender.profile?.firstName || 'An EKORA member';
+  const senderName = sender.profile?.firstName || 'An EIM member';
   const giftText = `${catalog.icon} ${catalog.name}`;
 
   if (recipientType === 'community') {

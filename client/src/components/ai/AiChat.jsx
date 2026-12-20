@@ -48,7 +48,7 @@ function TypingBubble({ name }) {
 
 export default function AiChat({ onBack, className }) {
   const [messages, setMessages] = useState([]);
-  const [persona, setPersona] = useState({ name: 'Spark', tagline: 'Your playful companion on EKORA', mode: 'local' });
+  const [persona, setPersona] = useState({ name: 'Spark', tagline: 'Your playful companion on EIM', mode: 'local' });
   const [intro, setIntro] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');

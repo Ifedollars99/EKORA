@@ -6,7 +6,7 @@ export function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) return <PageLoader label="Opening your EKORA" />;
+  if (loading) return <PageLoader label="Opening your EIM" />;
   if (!user) return <Navigate to="/auth" state={{ from: location.pathname }} replace />;
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
   if (!user.onboardingComplete) return <Navigate to="/onboarding" replace />;

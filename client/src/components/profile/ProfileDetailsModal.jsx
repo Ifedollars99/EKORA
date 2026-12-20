@@ -107,7 +107,7 @@ export default function ProfileDetailsModal({
 
   if (!display) return null;
 
-  const name = display.firstName || 'EKORA member';
+  const name = display.firstName || 'EIM member';
   const location = [display.city, display.state].filter(Boolean).join(', ');
   const verified = display.verification?.status === 'verified';
   const compatibility = display.compatibility;
@@ -386,7 +386,7 @@ export default function ProfileDetailsModal({
 
           <p className="rounded-2xl bg-gold-50/70 px-4 py-3 text-[10px] leading-relaxed text-gold-800/70">
             Meet in a public place, tell someone you trust, and never send money to someone you have not met.
-            EKORA will never display your email address publicly.
+            EIM will never display your email address publicly.
           </p>
         </div>
       </div>

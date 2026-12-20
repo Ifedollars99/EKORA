@@ -107,8 +107,8 @@ export function parseDateOfBirth(value, { required = true } = {}) {
   }
   const age = calculateAge(dob);
   if (age < 18) {
-    throw new AppError('You must be at least 18 years old to join EKORA.', 422, 'UNDERAGE', {
-      dob: 'EKORA is strictly for adults aged 18 and above.',
+    throw new AppError('You must be at least 18 years old to join EIM.', 422, 'UNDERAGE', {
+      dob: 'EIM is strictly for adults aged 18 and above.',
     });
   }
   if (age > 100) {
