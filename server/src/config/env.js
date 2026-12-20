@@ -23,11 +23,16 @@ const normalizeOrigin = (value) => {
   }
 };
 
-const emailProvider = (process.env.EMAIL_PROVIDER || (isProduction ? '' : 'mock')).toLowerCase();
+const emailProvider = (process.env.EMAIL_PROVIDER || (isProduction ? '' : 'mock')).trim().toLowerCase();
 const mockOtpEnabled = !isProduction && (truthy(process.env.DEV_MOCK_OTP) || emailProvider === 'mock');
 const smtpPort = Number(process.env.SMTP_PORT) || 587;
 const smtpSecure = truthy(process.env.SMTP_SECURE, smtpPort === 465);
-const smtpFrom = process.env.EMAIL_FROM || process.env.SMTP_USER || '';
+const emailFrom = (process.env.EMAIL_FROM || process.env.SMTP_USER || '').trim();
+const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
+const brevoApiUrl = (process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email')
+  .trim()
+  .replace(/\/+$/, '');
+const brevoTimeoutMs = Math.min(30000, Math.max(3000, Number(process.env.BREVO_TIMEOUT_MS) || 12000));
 
 const aiEnabled = truthy(process.env.AI_ENABLED, true);
 const aiApiKey = process.env.AI_API_KEY || '';
@@ -38,11 +43,15 @@ if (isProduction) {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) missing.push('JWT_SECRET (min 32 chars)');
   if (!process.env.OTP_PEPPER || process.env.OTP_PEPPER.length < 16) missing.push('OTP_PEPPER (min 16 chars)');
   if (!process.env.CLIENT_URL) missing.push('CLIENT_URL');
-  if (emailProvider !== 'smtp') missing.push('EMAIL_PROVIDER (smtp)');
-  if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
-  if (!process.env.SMTP_USER) missing.push('SMTP_USER');
-  if (!process.env.SMTP_PASS) missing.push('SMTP_PASS');
-  if (!smtpFrom) missing.push('EMAIL_FROM');
+  if (!['smtp', 'brevo'].includes(emailProvider)) missing.push('EMAIL_PROVIDER (smtp or brevo)');
+  if (!emailFrom) missing.push('EMAIL_FROM');
+  if (emailProvider === 'smtp') {
+    if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
+    if (!process.env.SMTP_USER) missing.push('SMTP_USER');
+    if (!process.env.SMTP_PASS) missing.push('SMTP_PASS');
+  } else if (emailProvider === 'brevo') {
+    if (!brevoApiKey) missing.push('BREVO_API_KEY');
+  }
   if (missing.length) {
     throw new Error(`Missing or unsafe production configuration: ${missing.join(', ')}`);
   }
@@ -97,13 +106,19 @@ export const config = {
   otpMaxPerHour: Number(process.env.OTP_MAX_PER_HOUR) || 5,
   emailProvider,
   mockOtpEnabled,
+  emailFrom,
+  brevo: {
+    apiKey: brevoApiKey,
+    apiUrl: brevoApiUrl,
+    timeoutMs: brevoTimeoutMs,
+  },
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: smtpPort,
     secure: smtpSecure,
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
-    from: smtpFrom,
+    from: emailFrom,
   },
   uploadDir: process.env.UPLOAD_DIR
     ? path.resolve(serverRoot, process.env.UPLOAD_DIR)

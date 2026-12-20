@@ -14,7 +14,7 @@ The application is a two-part JavaScript project:
 ### Member experience
 
 - **Email-first authentication with free verification.** Members sign in with an email address and a six-digit code delivered to their inbox. Email addresses are trimmed, normalized to lowercase, and never shown publicly. No passwords are stored.
-- **Six-digit OTP verification** with hashing, expiry, resend cooldown, rate limits, attempt limits, duplicate prevention, and a development-only mock that refuses to run in production. Production delivery uses free SMTP (for example a Gmail app password or Brevo's free tier) through Nodemailer.
+- **Six-digit OTP verification** with hashing, expiry, resend cooldown, rate limits, attempt limits, duplicate prevention, and a development-only mock that refuses to run in production. Production delivery uses Brevo's free HTTPS email API (300 emails/day, works on Render's free tier) or free SMTP through Nodemailer on hosts that allow outbound SMTP.
 - **Multi-step onboarding** covering identity, location, faith, education, work, relationship intentions (select as many as apply), interests, lifestyle, photos, and partner preferences, with progress tracking, back navigation, and draft persistence.
 - **Discovery** with age, state, city, gender, religion, education, intention, and interest filters. An intention filter matches profiles that selected that goal among several. Profiles are ranked with an explainable compatibility score, and liked or passed profiles do not repeat.
 - **Like and Pass** actions, mutual matching, match celebrations, and a likes inbox with received and sent tabs.
@@ -117,7 +117,7 @@ Coins are EKORA's in-app gesture currency. Members can buy coin packs, keep a wa
 - npm 10 or newer
 - No local MongoDB installation is needed for development. When `MONGODB_URI` is blank, the server starts a persistent embedded MongoDB under `server/data/db`.
 
-For production you need a real MongoDB deployment, a free SMTP mailbox or relay (for example Gmail with an app password or Brevo's free tier), and persistent object or volume storage for uploads.
+For production you need a real MongoDB deployment, a free email API key (Brevo's HTTPS API is recommended and works on Render's free tier; SMTP works on paid hosts) and persistent object or volume storage for uploads.
 
 ---
 
@@ -196,14 +196,17 @@ All server settings live in `server/.env`. Start from `server/.env.example`.
 | `OTP_RESEND_SECONDS` | `60` | Resend cooldown |
 | `OTP_MAX_ATTEMPTS` | `5` | Wrong-code attempts before the OTP is invalidated |
 | `OTP_MAX_PER_HOUR` | `5` | OTP requests per email per hour |
-| `EMAIL_PROVIDER` | `mock` in development | `mock` or `smtp`. Required to be `smtp` in production |
+| `EMAIL_PROVIDER` | `mock` in development | `mock`, `brevo` or `smtp`. Production requires `brevo` or `smtp` |
 | `DEV_MOCK_OTP` | `true` in development | Return the OTP in the API response and show it in the app. Rejected in production |
-| `SMTP_HOST` | blank | SMTP server host, e.g. `smtp.gmail.com` or `smtp-relay.brevo.com` |
+| `BREVO_API_KEY` | blank | Brevo API key (required when `EMAIL_PROVIDER=brevo`). Sends over HTTPS port 443 |
+| `BREVO_API_URL` | `https://api.brevo.com/v3/smtp/email` | Brevo transactional email endpoint |
+| `BREVO_TIMEOUT_MS` | `12000` | Brevo API request timeout |
+| `SMTP_HOST` | blank | SMTP server host, e.g. `smtp.gmail.com` (required for `smtp`) |
 | `SMTP_PORT` | `587` | SMTP port. Use `465` with `SMTP_SECURE=true` for Gmail |
 | `SMTP_SECURE` | `true` when port is `465` | Use implicit TLS for SMTP |
-| `SMTP_USER` | blank | SMTP username or mailbox address |
-| `SMTP_PASS` | blank | SMTP password or app password |
-| `EMAIL_FROM` | `SMTP_USER` | Sender name and address, e.g. `EKORA <you@gmail.com>` |
+| `SMTP_USER` | blank | SMTP username or mailbox address (required for `smtp`) |
+| `SMTP_PASS` | blank | SMTP password or app password (required for `smtp`) |
+| `EMAIL_FROM` | `SMTP_USER` | Sender name and address, e.g. `EKORA <you@gmail.com>`. Must be a Brevo-verified sender when using Brevo |
 | `SEED_ON_START` | `true` in the example | Seed demo data when the database is empty |
 | `AUTO_APPROVE_UPLOADS` | `true` in development | Skip manual photo review locally. Production defaults to review |
 | `ADMIN_EMAILS` | `admin@ekora.app` | Comma-separated administrator email addresses |
@@ -280,7 +283,7 @@ ekora/
 ### Authentication and onboarding
 
 1. The member enters an email address. The server trims and lowercases it and validates the format.
-2. A hashed six-digit OTP is stored with an expiry, resend window, and attempt counter. In development the code is returned so the UI can show it. In production it is delivered through the configured SMTP transport or the request fails honestly.
+2. A hashed six-digit OTP is stored with an expiry, resend window, and attempt counter. In development the code is returned so the UI can show it. In production it is delivered through the configured Brevo HTTPS API or SMTP transport, or the request fails honestly.
 3. Verifying a login OTP returns a full access token. Verifying a registration OTP returns a short-lived registration token.
 4. The registration token is exchanged for a member account after the onboarding form and photo upload complete. Sessions are JWT bearer tokens, and every request re-checks the account status and token version.
 
@@ -409,7 +412,7 @@ All routes are prefixed with `/api`. Successful responses use `{ success: true, 
 
 - Passwords do not exist. Authentication is OTP-only so there is no password database to leak.
 - OTP codes are stored hashed with a server-side pepper, expire, are single-use, and are invalidated after too many wrong attempts.
-- JWT secrets, OTP pepper length, Mongo connectivity, and a real SMTP configuration are validated at production boot. `DEV_MOCK_OTP` and the mock transport are rejected in production.
+- JWT secrets, OTP pepper length, Mongo connectivity, and a real email configuration are validated at production boot. `DEV_MOCK_OTP` and the mock transport are rejected in production. Delivery failures log provider error codes without leaking API keys or SMTP passwords.
 - All member, admin, and socket routes re-check authentication and account status. Admin routes additionally require the `admin` role.
 - Email addresses are never included in public profile serialization. Only the signed-in member sees their own email.
 - Helmet, an explicit CORS allow-list, Mongo operator sanitization, body limits, API-wide rate limits, and stricter auth limits are enabled.
@@ -444,7 +447,7 @@ The development setup stores images on the local disk under `server/uploads` and
 ## Production checklist
 
 1. Set `NODE_ENV=production`, a real `MONGODB_URI`, strong `JWT_SECRET` and `OTP_PEPPER` values, and the exact public `CLIENT_URL`.
-2. Set `EMAIL_PROVIDER=smtp` and provide working free SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`). For Gmail use an app password with `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`; Brevo's free tier works with `SMTP_HOST=smtp-relay.brevo.com` and `SMTP_PORT=587`. Test delivery to real inboxes (and spam folders) before launch.
+2. Configure real email delivery. On Render's free tier use `EMAIL_PROVIDER=brevo` with `BREVO_API_KEY`, a Brevo-verified `EMAIL_FROM`, and no SMTP settings: Render blocks outbound SMTP ports 25, 465 and 587 on free web services, while the Brevo API uses HTTPS port 443 and includes 300 emails/day free. On paid hosts (or when running elsewhere), `EMAIL_PROVIDER=smtp` works with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM` (Gmail uses an app password with `smtp.gmail.com`, port `465`, `SMTP_SECURE=true`). Test delivery to real inboxes (and spam folders) before launch.
 3. Set `AUTO_APPROVE_UPLOADS=false`, `SEED_ON_START=false`, and `ALLOW_PROD_SEED=false`.
 4. Run `npm run build` and serve the generated `client/dist` through the API or a static host.
 5. Terminate TLS at a reverse proxy or platform load balancer and forward `X-Forwarded-*` headers. The API already trusts one proxy hop in production.
@@ -460,7 +463,7 @@ The development setup stores images on the local disk under `server/uploads` and
 - **Payments are opt-in.** Coin purchases stay disabled with `503 PAYMENTS_NOT_CONFIGURED` until Paystack keys are supplied. Gold and Premium subscriptions still collect launch-list interest only, so the product never fakes a successful payment.
 - **Gifts are in-app gestures only.** Coins and gifts have no cash value, cannot be withdrawn or transferred between wallets, and have no physical fulfilment. Recipients receive the gift, notification and celebration, not extra coins.
 - **Friends are community co-members.** There is no separate friend-request graph; the `friend` recipient type means an active member who shares at least one active community with the sender.
-- **Email is mocked in development.** Real delivery requires SMTP credentials and production mode; development never sends live email or incurs cost.
+- **Email is mocked in development.** Real delivery requires Brevo API or SMTP credentials and production mode; development never sends live email or incurs cost. Render's free web services block outbound SMTP, so production on that tier must use the Brevo HTTPS API.
 - **There is no public social feed.** Communities expose discovery metadata only; chats, members, invitations, requests and media stay inside the community. Stories are always audience-scoped and never appear in a global feed. This is intentional.
 - **Story video is not transcoded.** Uploads must already be in a browser-playable MP4, WebM, MOV or M4V container, and duration is checked on the client with an optional server-side `durationMs` value. A production deployment handling arbitrary devices should add a transcoding worker.
 - **Photos and story media use local disk storage.** A multi-instance production deployment should move to object storage.
