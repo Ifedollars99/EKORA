@@ -40,7 +40,9 @@ export function privateAssetUrl(path) {
 
 const api = axios.create({
   baseURL: API_BASE,
-  timeout: 20000,
+  // Render's free tier can take a while to wake from sleep. Give the first
+  // request enough room to complete instead of failing while the API boots.
+  timeout: 45000,
   headers: { Accept: 'application/json' },
 });
 

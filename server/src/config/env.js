@@ -13,6 +13,16 @@ const truthy = (value, fallback = false) => {
   return ['true', '1', 'yes', 'on'].includes(String(value).toLowerCase());
 };
 
+const normalizeOrigin = (value) => {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return '';
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return trimmed.replace(/\/+$/, '');
+  }
+};
+
 const emailProvider = (process.env.EMAIL_PROVIDER || (isProduction ? '' : 'mock')).toLowerCase();
 const mockOtpEnabled = !isProduction && (truthy(process.env.DEV_MOCK_OTP) || emailProvider === 'mock');
 const smtpPort = Number(process.env.SMTP_PORT) || 587;
@@ -27,6 +37,7 @@ if (isProduction) {
   if (!process.env.MONGODB_URI) missing.push('MONGODB_URI');
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) missing.push('JWT_SECRET (min 32 chars)');
   if (!process.env.OTP_PEPPER || process.env.OTP_PEPPER.length < 16) missing.push('OTP_PEPPER (min 16 chars)');
+  if (!process.env.CLIENT_URL) missing.push('CLIENT_URL');
   if (emailProvider !== 'smtp') missing.push('EMAIL_PROVIDER (smtp)');
   if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
   if (!process.env.SMTP_USER) missing.push('SMTP_USER');
@@ -42,7 +53,7 @@ if (isProduction) {
 
 const clientOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
 const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY || '';
