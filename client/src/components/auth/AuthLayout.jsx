@@ -1,10 +1,10 @@
-import { HeartHandshake, MailCheck, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { HeartHandshake, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Logo from '../branding/Logo';
 import { assetUrl } from '../../api/client';
 
 const trustPoints = [
-  { icon: MailCheck, title: 'Email-verified members', text: 'Every account starts with a verified email address and a one-time code sent to their inbox.' },
+  { icon: KeyRound, title: 'One-time verification codes', text: 'Every account starts with a one-time code. No email is sent while on-screen verification is active.' },
   { icon: HeartHandshake, title: 'Intentional by design', text: 'Profiles show what someone is actually looking for.' },
   { icon: ShieldCheck, title: 'Safety is never premium', text: 'Blocking, reporting and moderation are available to everyone.' },
 ];
@@ -96,7 +96,7 @@ export default function AuthLayout({ children }) {
           <div className="w-full max-w-[440px]">{children}</div>
         </div>
         <div className="px-5 pb-6 text-center text-[10px] leading-relaxed text-ink/30 sm:px-8">
-          <p>Free email verification · Safety tools for every member</p>
+          <p>Free one-time verification codes · Safety tools for every member</p>
           <p className="mt-1">Adults 18+ only · Not for kids · © {new Date().getFullYear()} EKORA</p>
         </div>
       </div>

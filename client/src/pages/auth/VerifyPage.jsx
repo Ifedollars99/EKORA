@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, KeyRound, Mail, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AuthLayout from '../../components/auth/AuthLayout';
 import Button from '../../components/ui/Button';
@@ -21,7 +21,7 @@ export default function VerifyPage() {
       return null;
     }
   });
-  const [digits, setDigits] = useState(['', '', '', '', '', '']);
+  const [digits, setDigits] = useState(['', '', '', '', '']);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -46,15 +46,15 @@ export default function VerifyPage() {
   }, [secondsLeft]);
 
   const setCode = (value) => {
-    const clean = value.replace(/\D/g, '').slice(0, 6);
-    const next = ['', '', '', '', '', ''];
+    const clean = value.replace(/\D/g, '').slice(0, 5);
+    const next = ['', '', '', '', ''];
     clean.split('').forEach((char, index) => {
       next[index] = char;
     });
     setDigits(next);
     setError('');
-    if (clean.length === 6) inputRefs.current[5]?.focus();
-    else inputRefs.current[Math.min(clean.length, 5)]?.focus();
+    if (clean.length === 5) inputRefs.current[4]?.focus();
+    else inputRefs.current[Math.min(clean.length, 4)]?.focus();
   };
 
   const handleChange = (index, value) => {
@@ -69,7 +69,7 @@ export default function VerifyPage() {
     }
     setDigits((current) => current.map((digit, position) => (position === index ? clean : digit)));
     setError('');
-    if (index < 5) inputRefs.current[index + 1]?.focus();
+    if (index < 4) inputRefs.current[index + 1]?.focus();
   };
 
   const handleKeyDown = (index, event) => {
@@ -77,7 +77,7 @@ export default function VerifyPage() {
       inputRefs.current[index - 1]?.focus();
     }
     if (event.key === 'ArrowLeft' && index > 0) inputRefs.current[index - 1]?.focus();
-    if (event.key === 'ArrowRight' && index < 5) inputRefs.current[index + 1]?.focus();
+    if (event.key === 'ArrowRight' && index < 4) inputRefs.current[index + 1]?.focus();
   };
 
   const handlePaste = (event) => {
@@ -88,8 +88,8 @@ export default function VerifyPage() {
   const submit = async (event) => {
     event?.preventDefault();
     const code = digits.join('');
-    if (code.length !== 6) {
-      setError('Enter all six digits from your email.');
+    if (code.length !== 5) {
+      setError('Enter all five digits from the code shown above.');
       return;
     }
     if (!pending) return;
@@ -106,7 +106,7 @@ export default function VerifyPage() {
         sessionStorage.setItem(REGISTRATION_TOKEN_KEY, data.registrationToken);
         sessionStorage.setItem('ekora_registration_email', data.email);
         sessionStorage.removeItem(PENDING_AUTH_KEY);
-        toast.success('Email verified. Let’s build your profile.');
+        toast.success('Code verified. Let’s build your profile.');
         navigate('/onboarding', { replace: true });
         return;
       }
@@ -118,7 +118,7 @@ export default function VerifyPage() {
       const codeName = apiErrorCode(requestError);
       const message = apiErrorMessage(requestError);
       setError(message);
-      setDigits(['', '', '', '', '', '']);
+      setDigits(['', '', '', '', '']);
       inputRefs.current[0]?.focus();
       if (codeName === 'OTP_EXPIRED' || codeName === 'OTP_LOCKED' || codeName === 'OTP_NOT_FOUND') {
         setSecondsLeft(0);
@@ -144,10 +144,10 @@ export default function VerifyPage() {
       setPending(next);
       setDevOtp(next.devOtp);
       setSecondsLeft(next.resendAfter);
-      setDigits(['', '', '', '', '', '']);
+      setDigits(['', '', '', '', '']);
       setError('');
       inputRefs.current[0]?.focus();
-      toast.success(next.developmentMode ? 'A new mock code is ready below.' : 'A new code has been sent.');
+      toast.success(next.developmentMode ? 'A new code is ready below.' : 'A new code has been sent.');
     } catch (requestError) {
       const retryAfter = apiErrorDetails(requestError)?.retryAfter;
       if (retryAfter) setSecondsLeft(Number(retryAfter));
@@ -164,6 +164,8 @@ export default function VerifyPage() {
 
   if (!pending) return null;
 
+  const onScreenCode = Boolean(pending.developmentMode || devOtp);
+
   return (
     <AuthLayout>
       <div className="animate-fade-up">
@@ -178,23 +180,32 @@ export default function VerifyPage() {
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-royal-50 text-royal-600">
           <KeyRound size={25} strokeWidth={1.8} />
         </span>
-        <p className="eyebrow mt-5">One last check</p>
+        <p className="eyebrow mt-5">{onScreenCode ? 'Verification code' : 'One last check'}</p>
         <h2 className="mt-2 font-display text-[34px] font-semibold leading-tight tracking-tight text-ink sm:text-[40px]">
-          Enter your six-digit code.
+          Enter your five-digit code.
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-ink/50">
-          We sent a code to <span className="font-bold text-ink">{formatEmail(pending.email)}</span>. It expires
-          in 10 minutes.
+          {onScreenCode ? (
+            <>
+              Use the code shown below for <span className="font-bold text-ink">{formatEmail(pending.email)}</span>.
+              It expires in 10 minutes.
+            </>
+          ) : (
+            <>
+              We sent a code to <span className="font-bold text-ink">{formatEmail(pending.email)}</span>. It expires
+              in 10 minutes.
+            </>
+          )}
         </p>
 
-        {pending.developmentMode || devOtp ? (
+        {onScreenCode ? (
           <div className="mt-5 rounded-2xl border border-gold-500/25 bg-gold-50/80 p-4">
             <div className="flex items-start gap-2.5">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gold-100 text-gold-700">
                 <Sparkles size={15} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-800">Development mock email</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-800">On-screen verification code</p>
                 {devOtp ? (
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <span className="font-mono text-2xl font-bold tracking-[0.28em] text-ink">{devOtp}</span>
@@ -208,11 +219,11 @@ export default function VerifyPage() {
                   </div>
                 ) : (
                   <p className="mt-1 text-[11px] leading-relaxed text-gold-800/70">
-                    The code was not displayed. Request a new one below.
+                    The code was not displayed. Generate a new one below.
                   </p>
                 )}
                 <p className="mt-1.5 text-[10px] leading-relaxed text-gold-800/55">
-                  No live email is sent while mock email delivery is enabled.
+                  No email is sent right now. Enter this code above to continue.
                 </p>
               </div>
             </div>
@@ -253,16 +264,15 @@ export default function VerifyPage() {
             </p>
           )}
 
-          <Button type="submit" loading={submitting} disabled={digits.join('').length !== 6} className="mt-5 w-full" size="lg" iconRight={ArrowRight}>
+          <Button type="submit" loading={submitting} disabled={digits.join('').length !== 5} className="mt-5 w-full" size="lg" iconRight={ArrowRight}>
             Verify and continue
           </Button>
         </form>
 
         <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-ink/40">
-          <Mail size={14} />
           {secondsLeft > 0 ? (
             <span>
-              Didn’t get it? Resend in{' '}
+              Need a new code? Available in{' '}
               <span className="font-bold text-ink/60">
                 {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}
               </span>
@@ -274,7 +284,7 @@ export default function VerifyPage() {
               disabled={resending}
               className="inline-flex items-center gap-1.5 font-bold text-royal-600 hover:underline disabled:opacity-50"
             >
-              <RotateCcw size={13} className={resending ? 'animate-spin' : ''} /> Resend my code
+              <RotateCcw size={13} className={resending ? 'animate-spin' : ''} /> Generate a new code
             </button>
           )}
         </div>

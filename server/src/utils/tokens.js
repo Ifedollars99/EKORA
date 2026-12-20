@@ -54,7 +54,7 @@ export function safeCompare(a, b) {
 }
 
 export function generateOtp() {
-  return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  return String(crypto.randomInt(0, 100000)).padStart(5, '0');
 }
 
 export function randomFileName(extension = 'webp') {

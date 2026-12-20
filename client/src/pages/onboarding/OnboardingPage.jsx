@@ -419,7 +419,7 @@ export default function OnboardingPage() {
         setStep(3);
         setPhotoError(apiErrorMessage(error));
       } else if (code === 'REGISTRATION_TOKEN_REQUIRED' || code === 'TOKEN_INVALID' || code === 'TOKEN_EXPIRED' || code === 'UNAUTHENTICATED') {
-        setFatalError('Your email verification has expired. Verify your email again to finish creating your profile.');
+        setFatalError('Your verification session has expired. Verify your code again to finish creating your profile.');
       } else if (mapped.firstName || mapped.lastName || mapped.dob || mapped.gender) {
         setStep(0);
       } else if (mapped.state || mapped.city || mapped.occupation || mapped.education) {

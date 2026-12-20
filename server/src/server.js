@@ -104,9 +104,17 @@ export async function start() {
       console.log(`  Environment : ${config.env}`);
       console.log(`  API         : http://localhost:${config.port}/api`);
       console.log(`  Client      : ${config.clientOrigins.join(', ')}`);
-      console.log(`  Email       : ${config.mockOtpEnabled ? 'development mock (codes shown in app)' : config.emailProvider}`);
+      console.log(
+        `  Codes       : ${
+          config.inlineOtpMode
+            ? 'on-screen verification (no email sent)'
+            : config.mockOtpEnabled
+              ? 'development mock (codes shown in app)'
+              : config.emailProvider
+        }`
+      );
       if (config.mockOtpEnabled) {
-        console.log(`  Dev sign-in : any valid email works. Demo member ${config.demoEmail}, admin ${config.adminEmails[0]}.`);
+        console.log(`  Sign-in     : any valid email works. Demo member ${config.demoEmail}, admin ${config.adminEmails[0]}.`);
       }
       console.log('');
       resolve();

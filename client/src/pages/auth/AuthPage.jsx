@@ -66,7 +66,7 @@ export default function AuthPage() {
       sessionStorage.setItem(PENDING_AUTH_KEY, JSON.stringify(pending));
       toast.success(
         response.data.developmentMode
-          ? 'Mock verification code ready. Nothing was sent by email.'
+          ? 'Verification code ready. Nothing was sent by email.'
           : `Code sent to ${response.data.email}.`
       );
       navigate('/auth/verify');
@@ -104,7 +104,7 @@ export default function AuthPage() {
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-ink/50">
             {isRegister
-              ? 'Create a thoughtful profile, meet email-verified people, and take your time.'
+              ? 'Create a thoughtful profile, meet verified people, and take your time.'
               : 'Sign in with the email address linked to your EKORA profile.'}
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function AuthPage() {
             label="Email address"
             htmlFor="email"
             error={errors.email?.message}
-            hint="We’ll email you a 6-digit verification code. Delivered straight to your inbox — completely free."
+            hint="A 5-digit verification code will appear on the next screen. No email is sent right now."
             required
           >
             <Input
@@ -160,7 +160,7 @@ export default function AuthPage() {
           </Field>
 
           <Button type="submit" loading={submitting} className="w-full" size="lg" iconRight={ArrowRight}>
-            {isRegister ? 'Send my verification code' : 'Send sign-in code'}
+            {isRegister ? 'Get my verification code' : 'Get sign-in code'}
           </Button>
 
           <p className="text-center text-[11px] leading-relaxed text-ink/35">
@@ -178,10 +178,10 @@ export default function AuthPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gold-800">
-                  Development mock email
+                  On-screen verification code
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-gold-800/65">
-                  No live email is sent in this environment. The six-digit code appears on the next screen.
+                  No email is sent right now. Your 5-digit code appears on the next screen, ready to fill in.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {config.demoEmail ? (
@@ -210,7 +210,7 @@ export default function AuthPage() {
 
         <div className="mt-7 grid grid-cols-3 gap-2 border-t border-ink/[0.06] pt-5">
           {[
-            { icon: ShieldCheck, label: 'Email verified' },
+            { icon: ShieldCheck, label: 'Code verified' },
             { icon: Star, label: 'Intentional profiles' },
             { icon: ShieldAlert, label: '18+ community' },
           ].map((item) => {

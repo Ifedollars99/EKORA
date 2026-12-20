@@ -11,6 +11,9 @@ import { AppError } from '../utils/AppError.js';
  */
 
 export function emailStatus() {
+  if (config.inlineOtpMode) {
+    return { configured: true, provider: 'inline', mode: 'on-screen' };
+  }
   if (config.mockOtpEnabled) {
     return { configured: true, provider: 'mock', mode: 'development-mock' };
   }
@@ -171,11 +174,11 @@ export async function sendOtpEmail({ email, code, purpose }) {
     );
   }
 
-  if (status.provider === 'mock') {
+  if (status.provider === 'inline' || status.provider === 'mock') {
     console.log(
-      `\n[email:mock] ${purpose} OTP for ${email}: ${code} (expires in ${config.otpExpiryMinutes} minutes)\n`
+      `\n[otp:${status.provider}] ${purpose} OTP for ${email}: ${code} (expires in ${config.otpExpiryMinutes} minutes)\n`
     );
-    return { provider: 'mock', delivered: true };
+    return { provider: status.provider, delivered: true };
   }
 
   const subject =

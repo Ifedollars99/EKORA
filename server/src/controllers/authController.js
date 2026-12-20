@@ -116,10 +116,11 @@ export const requestOtp = asyncHandler(async (req, res) => {
   );
 
   const devOtp = config.mockOtpEnabled ? code : undefined;
+  const onScreenCode = Boolean(devOtp);
 
   res.status(200).json({
     success: true,
-    message: `A 6-digit code has been sent to ${email}.`,
+    message: onScreenCode ? 'Your verification code is ready.' : `A 5-digit code has been sent to ${email}.`,
     data: {
       email,
       purpose,
@@ -137,8 +138,8 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   const email = assertEmail(req.body.email);
   const code = String(req.body.code || '').trim();
 
-  if (!/^\d{6}$/.test(code)) {
-    throw new AppError('Enter the 6-digit code from your email.', 422, 'INVALID_OTP_FORMAT');
+  if (!/^\d{5}$/.test(code)) {
+    throw new AppError('Enter the 5-digit verification code.', 422, 'INVALID_OTP_FORMAT');
   }
 
   const otp = await EmailVerification.findOne({ email, purpose }).select('+codeHash');
@@ -371,8 +372,7 @@ export const authConfig = asyncHandler(async (_req, res) => {
         ? {
             demoEmail: config.demoEmail,
             adminEmail: config.adminEmails[0],
-            message:
-              'Development mock email is enabled. Verification codes are shown in the app and never sent by a live mail server.',
+            message: 'Verification codes are shown on screen. No email is sent right now.',
           }
         : {}),
     },

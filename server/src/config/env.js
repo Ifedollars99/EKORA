@@ -23,8 +23,15 @@ const normalizeOrigin = (value) => {
   }
 };
 
-const emailProvider = (process.env.EMAIL_PROVIDER || (isProduction ? '' : 'mock')).trim().toLowerCase();
-const mockOtpEnabled = !isProduction && (truthy(process.env.DEV_MOCK_OTP) || emailProvider === 'mock');
+// Temporary launch mode: generate the OTP and return it to the app so it can be
+// shown on screen. No email is sent and no SMTP/Brevo configuration is needed.
+// Set OTP_INLINE_ONLY=false later to re-enable real email delivery.
+const inlineOtpMode = truthy(process.env.OTP_INLINE_ONLY, true);
+const emailProvider = inlineOtpMode
+  ? 'inline'
+  : (process.env.EMAIL_PROVIDER || (isProduction ? '' : 'mock')).trim().toLowerCase();
+const mockOtpEnabled =
+  inlineOtpMode || (!isProduction && (truthy(process.env.DEV_MOCK_OTP) || emailProvider === 'mock'));
 const smtpPort = Number(process.env.SMTP_PORT) || 587;
 const smtpSecure = truthy(process.env.SMTP_SECURE, smtpPort === 465);
 const emailFrom = (process.env.EMAIL_FROM || process.env.SMTP_USER || '').trim();
@@ -43,20 +50,22 @@ if (isProduction) {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) missing.push('JWT_SECRET (min 32 chars)');
   if (!process.env.OTP_PEPPER || process.env.OTP_PEPPER.length < 16) missing.push('OTP_PEPPER (min 16 chars)');
   if (!process.env.CLIENT_URL) missing.push('CLIENT_URL');
-  if (!['smtp', 'brevo'].includes(emailProvider)) missing.push('EMAIL_PROVIDER (smtp or brevo)');
-  if (!emailFrom) missing.push('EMAIL_FROM');
-  if (emailProvider === 'smtp') {
-    if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
-    if (!process.env.SMTP_USER) missing.push('SMTP_USER');
-    if (!process.env.SMTP_PASS) missing.push('SMTP_PASS');
-  } else if (emailProvider === 'brevo') {
-    if (!brevoApiKey) missing.push('BREVO_API_KEY');
+  if (!inlineOtpMode) {
+    if (!['smtp', 'brevo'].includes(emailProvider)) missing.push('EMAIL_PROVIDER (smtp or brevo)');
+    if (!emailFrom) missing.push('EMAIL_FROM');
+    if (emailProvider === 'smtp') {
+      if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
+      if (!process.env.SMTP_USER) missing.push('SMTP_USER');
+      if (!process.env.SMTP_PASS) missing.push('SMTP_PASS');
+    } else if (emailProvider === 'brevo') {
+      if (!brevoApiKey) missing.push('BREVO_API_KEY');
+    }
   }
   if (missing.length) {
     throw new Error(`Missing or unsafe production configuration: ${missing.join(', ')}`);
   }
-  if (truthy(process.env.DEV_MOCK_OTP)) {
-    throw new Error('DEV_MOCK_OTP cannot be enabled in production.');
+  if (!inlineOtpMode && truthy(process.env.DEV_MOCK_OTP)) {
+    throw new Error('DEV_MOCK_OTP cannot be enabled in production while email delivery is active.');
   }
 }
 
@@ -105,6 +114,7 @@ export const config = {
   otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS) || 5,
   otpMaxPerHour: Number(process.env.OTP_MAX_PER_HOUR) || 5,
   emailProvider,
+  inlineOtpMode,
   mockOtpEnabled,
   emailFrom,
   brevo: {
